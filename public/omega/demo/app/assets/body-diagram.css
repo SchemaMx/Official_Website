@@ -1,0 +1,49 @@
+/* Layout follows the Figma reference. All artwork uses the same coordinate
+   scale; the compact composition only brings the side columns closer. */
+.nutri-body-card { display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:520px; padding:20px 0; }
+.nutri-body-diagram { width:100%; max-width:1000px; container-type:inline-size; }
+.nb-scene {
+  --u:1cqw;
+  --center:49;
+  position:relative;
+  width:100%;
+  height:34cqw;
+  color:var(--text);
+  --nb-down:#64c7b2;
+  --nb-up:#d34548;
+  --nb-neutral:#87938f;
+}
+.nb-figure { position:absolute; left:calc(var(--center) * var(--u)); top:calc(5.4 * var(--u)); width:calc(var(--icon-width) * var(--u) / 10); height:calc(25.2 * var(--u)); transform:translateX(-50%); }
+.nb-figure img { display:block; width:100%; height:100%; }
+.nb-mark { position:absolute; left:calc(var(--x) * var(--u) / 10); top:calc(var(--y) * var(--u) / 10); width:calc(var(--w) * var(--u) / 10); height:calc(var(--h) * var(--u) / 10); background:currentColor; -webkit-mask:var(--asset) center / 100% 100% no-repeat; mask:var(--asset) center / 100% 100% no-repeat; }
+.nb-down { color:var(--nb-down); }
+.nb-up { color:var(--nb-up); }
+.nb-neutral { color:var(--nb-neutral); }
+.nb-bracket { position:absolute; top:calc(10 * var(--u)); width:calc(4.9 * var(--u)); height:calc(17.9 * var(--u)); background:var(--text); -webkit-mask:var(--asset) center / 100% 100% no-repeat; mask:var(--asset) center / 100% 100% no-repeat; }
+/* Mirrored curves, with their centers equally spaced from the body center. */
+.nb-bracket-left { left:calc((var(--center) - 24.45) * var(--u)); --asset:url('/omega/demo/app/assets/body-diagram/bracket-left.svg'); }
+.nb-bracket-right { left:calc((var(--center) + 19.55) * var(--u)); --asset:url('/omega/demo/app/assets/body-diagram/bracket-right.svg'); }
+.nb-callout { position:absolute; inset-inline:0; top:calc((5.4 + var(--guide-y) / 10) * var(--u)); }
+.nb-guide { position:absolute; top:0; height:1px; background:var(--t4); opacity:.65; }
+.nb-left .nb-guide { left:17%; right:58%; }
+.nb-right .nb-guide { left:58%; right:20.5%; }
+.nb-label { position:absolute; top:0; width:17%; transform:translateY(-50%); text-align:center; font-size:clamp(10px, 1.6cqw, 15px); line-height:1.45; font-variant-numeric:tabular-nums; }
+.nb-left .nb-label { left:0; }
+.nb-right .nb-label { right:0; }
+.nb-reading { color:var(--text); font-weight:650; white-space:nowrap; }
+.nb-reading strong { font-weight:750; }
+.nb-change { margin-top:1px; font-size:.85em; font-weight:500; }
+.nutri-body-caption { text-align:center; font-size:12px; color:var(--t2); margin-top:2px; }
+@container (max-width:620px) {
+  .nb-scene { --u:calc(100cqw / 64); --center:32; height:53.125cqw; }
+  .nb-bracket-left { left:calc((var(--center) - 12.55) * var(--u)); }
+  .nb-bracket-right { left:calc((var(--center) + 7.65) * var(--u)); }
+  .nb-left .nb-guide { left:27%; right:62%; }
+  .nb-right .nb-guide { left:63%; right:27%; }
+  .nb-label { width:26%; font-size:clamp(9px, 2.25cqw, 13px); }
+}
+@media (max-width:820px) { .nutri-body-card { min-height:300px; padding:16px 0; } }
+@media (prefers-color-scheme:dark) {
+  .nb-scene { --nb-up:#ef8a8a; --nb-neutral:#9eaaa6; }
+  .nb-guide { background:var(--t3); opacity:.3; }
+}

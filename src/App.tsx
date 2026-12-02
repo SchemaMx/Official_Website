@@ -10,14 +10,15 @@ import { Projects } from '@/pages/Projects'
 import { ProjectDetail } from '@/pages/ProjectDetail'
 import { OmegaLanding } from '@/pages/OmegaLanding'
 import { OmegaDemo } from '@/pages/OmegaDemo'
+import { OmegaLiveDemo } from '@/pages/OmegaLiveDemo'
 import { Contact } from '@/pages/Contact'
 
 // Omega pages carry their own product identity, so a link shared with a doctor
 // previews as Omega rather than as the Schema consultancy site.
 const OMEGA_META = {
-  title: 'Omega | Software para clínicas de bariatría y metabolismo',
+  title: 'Omega | Software para consultorios y clínicas médicas',
   description:
-    'Omega Gestionador de Clínica Inteligente: expediente completo, lectura automática de laboratorios e InBody, y automatización por WhatsApp para clínicas en México.',
+    'Omega Gestionador de Clínica Inteligente: expediente digital, agenda, confirmaciones por WhatsApp, cobros y reportes de ingresos para consultorios y clínicas de cualquier especialidad en México.',
 }
 
 function setMeta(name: string, content: string) {
@@ -65,6 +66,7 @@ function StandaloneRoutes() {
     <Routes>
       <Route path="/omega" element={<OmegaLanding />} />
       <Route path="/omega/demo" element={<OmegaDemo />} />
+      <Route path="/omega/demo/live" element={<OmegaLiveDemo />} />
     </Routes>
   )
 }

@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script src="/omega/demo/app/boot.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi plan de entrenamiento</title>
+  <meta name="robots" content="noindex, nofollow">
+  <!-- The link is the key to the plan: never sent on to the photo CDN, fonts or YouTube. -->
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#1ab89a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <!-- Patient's workout page (/r/<token>): their plan from the AF tab, today's
+       exercises with the movement shown, sets to check off, rest timers and
+       easier swaps; and "Mi progreso" (medals, calendar, past workouts). Reads/writes
+       only through af_plan_public / af_session_save (supabase/af_plans.sql, af_v4.sql);
+       the workout in progress is kept on the phone. -->
+  <style>
+    :root {
+      --bg: #f4f7f6; --card: #ffffff; --text: #10211e; --t2: #55706b; --t3: #8aa39f; --line: #e3ebe9;
+      --pm: #1ab89a; --pd: #13a389; --pl: #e9f8f4; --amber: #e8960c; --amber-l: #fff6e8; --red: #e85555;
+      --done: #13a389; --done-ink: #ffffff;
+      --shadow: 0 1px 3px rgba(16, 33, 30, .06), 0 6px 20px rgba(16, 33, 30, .05);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1716; --card: #17221f; --text: #e8efed; --t2: #a6b8b4; --t3: #74898a; --line: #263532;
+        --pm: #2fd0ab; --pd: #25b393; --pl: #183a33; --amber: #e3ad55; --amber-l: #3a2f18;
+        --done: #2fd0ab; --done-ink: #0f1716;
+        --shadow: 0 1px 3px rgba(0, 0, 0, .3);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+    body { padding: 0 0 calc(110px + env(safe-area-inset-bottom)); }
+    button { font: inherit; color: inherit; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
+    .msg { text-align: center; padding: 64px 24px; color: var(--t2); line-height: 1.5; }
+    .msg b { display: block; color: var(--text); font-size: 18px; margin-bottom: 6px; }
+    .hello { padding: 8px 2px 14px; }
+    .hello h1 { font-size: 22px; margin: 0 0 2px; font-weight: 800; letter-spacing: -.01em; }
+    .hello p { margin: 0; color: var(--t2); font-size: 14px; }
+    .week { background: var(--card); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+    .week-t { display: flex; justify-content: space-between; font-size: 13px; color: var(--t2); margin-bottom: 8px; }
+    .week-t b { color: var(--text); }
+    .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--pm); border-radius: 99px; transition: width .4s; }
+    .days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px; scrollbar-width: none; }
+    .days::-webkit-scrollbar { display: none; }
+    .day { flex: 0 0 auto; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 9px 14px; text-align: left; cursor: pointer; min-width: 112px; }
+    .day small { display: block; font-size: 11.5px; color: var(--t3); margin-top: 1px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day b { font-size: 14px; }
+    .day.on { border-color: var(--pm); background: var(--pl); }
+    .day .ok { color: var(--pm); margin-left: 4px; }
+    .dayinfo { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+    .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--card); color: var(--t2); border: 1px solid var(--line); }
+    .note { background: var(--amber-l); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; margin-bottom: 12px; }
+    .ex { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+    .ex.done { opacity: .72; }
+    .anim { position: relative; aspect-ratio: 3 / 2; background: #fff; overflow: hidden; }
+    .anim img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .anim img.b { animation: flip 1.8s steps(1) infinite; }
+    @keyframes flip { 0% { opacity: 0; } 50% { opacity: 1; } }
+    .anim .num { position: absolute; left: 10px; top: 10px; background: rgba(16, 33, 30, .72); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+    .noimg { aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; background: var(--pl); color: var(--pd); font-weight: 700; font-size: 15px; padding: 16px; text-align: center; }
+    .exb { padding: 12px 14px 14px; }
+    .exn { font-size: 16.5px; font-weight: 800; margin: 0 0 3px; line-height: 1.25; }
+    .dose { font-size: 14px; color: var(--pd); font-weight: 700; }
+    .meta { font-size: 12.5px; color: var(--t3); margin-top: 2px; }
+    .last { font-size: 12.5px; color: var(--t2); margin-top: 6px; }
+    .exnote { font-size: 13.5px; color: var(--t2); margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--pm); line-height: 1.4; }
+    .row-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .lnk { background: none; border: 0; padding: 6px 0; color: var(--pd); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+    .steps { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; color: var(--t2); }
+    .steps li { margin-bottom: 4px; }
+    .sets { margin-top: 12px; border-top: 1px solid var(--line); }
+    .set { display: grid; grid-template-columns: 58px 1fr 1fr 48px; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .set.timed { grid-template-columns: 58px 1fr 1fr 48px; }
+    .set .sn { font-size: 12.5px; font-weight: 700; color: var(--t3); }
+    .fld { display: flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 10px; padding: 0 8px; height: 40px; }
+    .fld input { width: 100%; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); text-align: right; padding: 0; }
+    .fld input:focus { outline: none; }
+    .fld span { font-size: 12px; color: var(--t3); }
+    .chk { width: 44px; height: 40px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; color: transparent; }
+    .chk.on { background: var(--pm); border-color: var(--pm); color: #fff; }
+    .go { height: 40px; border-radius: 10px; border: 0; background: var(--pl); color: var(--pd); font-weight: 800; font-size: 13.5px; cursor: pointer; }
+    .bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 30%); z-index: 20; }
+    .bottom .in { max-width: 560px; margin: 0 auto; }
+    .btn { width: 100%; height: 52px; border-radius: 16px; border: 0; background: var(--pm); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 6px 18px rgba(26, 184, 154, .3); }
+    .btn:disabled { opacity: .5; }
+    .btn.ghost { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+    .timer { display: flex; align-items: center; gap: 12px; background: var(--text); color: var(--bg); border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; }
+    .timer .tt { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 64px; }
+    .timer .tl { flex: 1; font-size: 13px; opacity: .85; line-height: 1.3; }
+    .timer button { background: rgba(255, 255, 255, .16); border: 0; color: inherit; border-radius: 10px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .timer button { background: rgba(0, 0, 0, .12); } }
+    .sheet-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+    .sheet { background: var(--card); width: 100%; max-width: 560px; max-height: 86vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .sheet h2 { font-size: 18px; margin: 0 0 4px; }
+    .sheet p.sub { margin: 0 0 14px; color: var(--t2); font-size: 13.5px; }
+    .alt { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; border: 1.5px solid var(--line); margin-bottom: 10px; cursor: pointer; background: var(--card); width: 100%; text-align: left; }
+    .alt .anim { flex: 0 0 104px; border-radius: 10px; }
+    .alt b { display: block; font-size: 14.5px; line-height: 1.25; }
+    .alt small { color: var(--t3); font-size: 12px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--pd); background: var(--pl); padding: 2px 8px; border-radius: 99px; margin-bottom: 3px; }
+    .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 14px; }
+    .face { border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 2px; cursor: pointer; text-align: center; }
+    .face span { display: block; font-size: 26px; }
+    .face small { font-size: 11px; color: var(--t2); }
+    .face.on { border-color: var(--pm); background: var(--pl); }
+    textarea { width: 100%; min-height: 84px; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; font-size: 15px; background: var(--bg); color: var(--text); resize: vertical; }
+    .done-box { text-align: center; padding: 30px 10px; }
+    .done-box .big { font-size: 54px; }
+    .done-box h2 { margin: 6px 0; }
+    .done-box p { color: var(--t2); margin: 0 0 18px; }
+    .foot { text-align: center; font-size: 11.5px; color: var(--t3); margin-top: 18px; }
+    .warm { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 11px 14px; margin-bottom: 12px; font-size: 13.5px; }
+    .warm b { display: block; font-size: 14px; }
+    .warm span { color: var(--t2); font-size: 12.5px; }
+    .warm a { flex-shrink: 0; }
+    .goals { margin: -4px 2px 14px; font-size: 13.5px; color: var(--t2); }
+    .goals ul { margin: 4px 0 0; padding-left: 20px; }
+    /* Netlify's "Powered by Netlify" badge (iframe#nl-badge-frame, free plan): hidden on the
+       patients' pages (doctor, 2026-11-12; the intake form too — index.html body.pm). */
+    iframe#nl-badge-frame { display: none !important; }
+
+    /* ── Entrenar | Mi progreso ── */
+    .tabs { display: flex; gap: 4px; background: var(--card); border-radius: 14px; padding: 4px; box-shadow: var(--shadow); margin: 0 0 12px; }
+    .tab { flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 9px 8px; font-weight: 700; font-size: 14px; color: var(--t2); cursor: pointer; }
+    .tab.on { background: var(--pl); color: var(--pd); }
+    .card { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
+    .sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 4px; }
+    .sec h2 { font-size: 15.5px; font-weight: 800; margin: 0; line-height: 1.3; }
+    .sec span { font-size: 12.5px; color: var(--t2); font-weight: 700; white-space: nowrap; }
+    .muted { font-size: 13px; color: var(--t2); line-height: 1.45; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 6px 11px; text-align: center; min-width: 0; }
+    .stat b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; font-size: 11.5px; color: var(--t2); line-height: 1.25; margin-top: 3px; }
+    .next { display: flex; gap: 14px; align-items: center; }
+    .next svg { flex: 0 0 56px; width: 56px; height: auto; }
+    .next .nt { flex: 1; min-width: 0; }
+    .next small { font-size: 11px; font-weight: 800; color: var(--pd); text-transform: uppercase; letter-spacing: .05em; }
+    .next b { display: block; font-size: 16px; margin: 1px 0 2px; }
+    .next .bar { margin-top: 8px; }
+    /* Mis premios (doctor, 2026-11-17): the gift at 1, 3, 6 and 12 months. */
+    .rw-next { display: flex; gap: 14px; align-items: flex-start; }
+    .rw-next .nt { flex: 1; min-width: 0; }
+    .rw-next small { font-size: 11px; font-weight: 800; color: var(--pd); text-transform: uppercase; letter-spacing: .05em; }
+    .rw-next b { display: block; font-size: 16px; margin: 1px 0 2px; }
+    .rw-gift { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 16px; background: var(--pl); color: var(--pd); display: grid; place-items: center; }
+    .rw-gift svg { width: 28px; height: 28px; }
+    .rw-gift.lock { background: var(--line); color: var(--t3); }
+    .rw-bar { position: relative; margin: 10px 0 4px; }
+    .rw-bar .goal { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--text); opacity: .55; }
+    .rw-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+    .rw-item { text-align: center; min-width: 0; padding: 6px 2px; border-radius: 12px; }
+    .rw-item .rw-gift { margin: 0 auto 6px; width: 44px; height: 44px; flex-basis: 44px; border-radius: 14px; }
+    .rw-item .rw-gift svg { width: 24px; height: 24px; }
+    .rw-item b { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.25; }
+    .rw-item small { display: block; font-size: 11px; color: var(--t3); margin-top: 2px; line-height: 1.25; }
+    .rw-item.rw-got small { color: var(--pd); font-weight: 700; }  /* not .won: the medal toast's */
+    .fam { font-size: 11px; font-weight: 800; color: var(--t3); text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 2px; }
+    .medals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+    .medal { border: 0; background: none; padding: 6px 2px 4px; text-align: center; cursor: pointer; border-radius: 12px; min-width: 0; }
+    .medal svg { width: 100%; max-width: 58px; height: auto; display: block; margin: 0 auto; }
+    .medal b { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.2; margin-top: 3px; }
+    .medal small { display: block; font-size: 11px; color: var(--t3); margin-top: 1px; font-variant-numeric: tabular-nums; }
+    .medal.lock b { color: var(--t2); font-weight: 600; }
+    .medal:active { background: var(--pl); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) svg.lock { opacity: .45; } }
+    .cal { display: grid; gap: 3px; margin-top: 12px; }
+    .cal .wk { display: grid; grid-template-columns: 28px repeat(7, minmax(0, 1fr)); align-items: center; }
+    .cal .wn, .cal .hd span { font-size: 10.5px; font-weight: 700; color: var(--t3); }
+    .cal .hd span { text-align: center; }
+    .cal .c { display: flex; justify-content: center; }
+    .cal .c i { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11.5px; color: var(--t3); }
+    .cal .c.ok i { background: var(--done); color: var(--done-ink); }
+    .cal .c.ok svg { width: 15px; height: 15px; }
+    .cal .c.plan i { border: 1.5px dashed var(--t3); color: var(--t2); }
+    .cal .c.miss i { background: var(--line); color: var(--t2); }
+    .cal .c.out i { visibility: hidden; }
+    .cal .c.today i { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--pm); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--t2); margin-top: 10px; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 5px; box-sizing: border-box; }
+    .legend .l-ok { background: var(--done); } .legend .l-plan { border: 1.5px dashed var(--t3); } .legend .l-miss { background: var(--line); }
+    .hrow { padding: 10px 0; border-top: 1px solid var(--line); }
+    .hrow:first-child { border-top: 0; padding-top: 4px; }
+    .hrow .h1 { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+    .hrow .h1 span { color: var(--t2); font-size: 12.5px; white-space: nowrap; }
+    .hrow .h2 { font-size: 12.5px; color: var(--t2); margin-top: 2px; }
+    .more { margin-top: 8px; height: 44px; font-size: 14px; }
+    .sheet .center { text-align: center; }
+    .big-medal { width: 96px; height: auto; display: block; margin: 2px auto 10px; }
+    .sheet .bar { margin: 4px 0 6px; }
+    .won { display: flex; gap: 12px; align-items: center; text-align: left; background: var(--pl); border-radius: 16px; padding: 10px 14px; margin: 0 0 10px; }
+    .won svg { flex: 0 0 48px; width: 48px; height: auto; }
+    .won small { color: var(--pd); font-weight: 800; font-size: 12px; }
+    .won b { display: block; font-size: 15px; }
+    /* ── ¿Cómo funciona? — a guided tour over the real page ── */
+    .tour-block { position: fixed; inset: 0; z-index: 59; }
+    .tour-hole { position: fixed; z-index: 60; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(8, 20, 18, .62); pointer-events: none; transition: top .25s, left .25s, width .25s, height .25s; }
+    .tour-hole.none { left: 50%; top: 40%; width: 0; height: 0; }
+    .tour-tip { position: fixed; z-index: 61; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: var(--card); color: var(--text); border-radius: 18px; padding: 16px 16px 14px; box-shadow: 0 10px 40px rgba(0, 0, 0, .28); }
+    .tour-tip > small { font-size: 11px; font-weight: 800; color: var(--pd); text-transform: uppercase; letter-spacing: .05em; }
+    .tour-tip h3 { margin: 2px 0 6px; font-size: 17px; line-height: 1.3; }
+    .tour-tip p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--t2); }
+    .tour-tip .faces { margin: 12px 0 0; pointer-events: none; }
+    .tour-tip .face { padding: 6px 2px; }
+    .tour-tip .face span { font-size: 22px; }
+    .tour-nav { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+    .tour-nav .tn-skip { margin-right: auto; background: none; border: 0; color: var(--t3); font-weight: 700; font-size: 13.5px; padding: 8px 0; cursor: pointer; }
+    .tour-nav .tn-back, .tour-nav .tn-next { height: 40px; border-radius: 12px; border: 0; padding: 0 16px; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .tour-nav .tn-back { background: var(--bg); color: var(--text); }
+    .tour-nav .tn-next { background: var(--pm); color: #fff; }
+    .tour-card { display: flex; align-items: center; gap: 10px; background: var(--pl); border-radius: 14px; padding: 10px 10px 10px 14px; margin: -4px 0 14px; font-size: 13.5px; }
+    .tour-card div { flex: 1; min-width: 0; line-height: 1.35; }
+    .tour-card b { display: block; font-size: 14px; }
+    .tour-card span { color: var(--t2); }
+    .tour-card .tc-go { flex-shrink: 0; border: 0; border-radius: 10px; background: var(--pm); color: #fff; font-weight: 800; font-size: 13px; padding: 9px 12px; cursor: pointer; }
+    .tour-card .tc-x { flex-shrink: 0; border: 0; background: none; color: var(--t3); font-size: 16px; padding: 6px; cursor: pointer; }
+    .hello .lnk { padding: 4px 0 0; font-size: 13px; }
+  </style>
+  <!-- The clinic's name, Supabase URL and public key (scripts/build-config.mjs). -->
+  <script src="/omega/demo/app/config.js"></script>
+  <script src="/omega/demo/app/af/af-core.js?v=4"></script>
+</head>
+<body>
+  <div class="wrap" id="app"><div class="msg">Cargando tu plan…</div></div>
+  <div class="bottom" id="bottom" hidden><div class="in" id="bottom-in"></div></div>
+  <script>
+  (function () {
+    'use strict';
+    const CFG = window.APP_CONFIG || {};
+    const SB_URL = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+    const SB_KEY = CFG.supabaseAnonKey || '';
+    if (CFG.clinicName) document.title = `Mi plan de entrenamiento · ${CFG.clinicName}`;
+    if (CFG.primaryColor) ['--p', '--pm', '--pd'].forEach((v) => document.documentElement.style.setProperty(v, CFG.primaryColor));
+    const token = (location.pathname.match(/^\/r\/([a-f0-9]{24,})/) || [])[1] || new URLSearchParams(location.search).get('t') || '';
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, phone's own day
+    const FACES = [['😌', 'Muy fácil'], ['🙂', 'Fácil'], ['😐', 'Normal'], ['😮‍💨', 'Difícil'], ['🥵', 'Muy difícil']];
+
+    const rpc = async (fn, body) => {
+      const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
+      if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+      return r.json();
+    };
+
+    let lib, data, plan, sel = 0, S = null, timer = null, sheet = null;
+    let view = location.hash === '#progreso' ? 'progreso' : 'plan', histN = 6;
+    const key = (day) => `af:${token}:${today()}:${day}`;
+
+    // This week (Monday on) — which days of the plan were finished.
+    function weekStart() { const d = new Date(); const w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return d.toLocaleDateString('en-CA'); }
+    function doneThisWeek() {
+      const ws = weekStart(), done = new Set();
+      (data.recent || []).forEach((s) => { if (s.finished && s.date >= ws) done.add(s.day); });
+      return done;
+    }
+    function lastLog(day, exId) {
+      const l = (data.last || []).find((x) => x.day === day && x.date !== today());
+      const it = l && l.log && (l.log.items || []).find((i) => i.ex === exId);
+      const best = it && (it.sets || []).filter((s) => s.done && (s.kg || s.reps)).pop();
+      return best ? [best.kg ? `${best.kg} kg` : null, best.reps ? `${best.reps} reps` : null].filter(Boolean).join(' × ') : null;
+    }
+
+    // The workout of the selected day — from this phone, or a fresh one.
+    function session(day) {
+      const d = plan.days[day];
+      try {
+        const s = JSON.parse(localStorage.getItem(key(day)) || 'null');
+        if (s && s.items && s.items.length === (d.items || []).length && s.items.every((it, i) => (it.from || it.ex) === d.items[i].ex)) return s;
+      } catch (_) { /* private mode */ }
+      return { day, items: (d.items || []).map((it) => ({ ex: it.ex, sets: Array.from({ length: Math.max(1, it.sets || 1) }, () => ({ kg: it.kg || '', reps: '', done: false })) })), saved: 0, dirty: false };
+    }
+    function persist() { S.dirty = true; try { localStorage.setItem(key(S.day), JSON.stringify(S)); } catch (_) { /* fine */ } }
+
+    function anim(e, n) {
+      if (!e || e.custom) return `<div class="noimg">${esc(e ? e.n : 'Ejercicio')}</div>`;
+      return `<div class="anim"><img src="${AF.img(lib, e, 0)}" alt="" loading="lazy"><img class="b" src="${AF.img(lib, e, 1)}" alt="" loading="lazy">${n ? `<span class="num">${n}</span>` : ''}</div>`;
+    }
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    // Warm-up / stretching of every session (a YouTube video, or any https link staff typed).
+    const safeUrl = (u) => { const id = AF.youtubeId(u); return id ? `https://www.youtube.com/watch?v=${id}` : /^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? String(u) : null; };
+    function warm(k, when, what) {
+      const w = plan[k]; if (!w || !(w.min || w.video)) return '';
+      const url = w.video && safeUrl(w.video);
+      return `<div class="warm"><div><span>${when}</span><b>${what}${w.min ? ` · ${w.min} min` : ''}</b></div>${url ? `<a class="lnk" href="${esc(url)}" target="_blank" rel="noopener noreferrer">▶ Ver video</a>` : ''}</div>`;
+    }
+
+    const tabs = () => `<div class="tabs" role="tablist">${[['plan', 'Entrenar'], ['progreso', 'Mi progreso']].map(([k, l]) =>
+      `<button class="tab${view === k ? ' on' : ''}" data-tab="${k}" role="tab" aria-selected="${view === k}">${l}</button>`).join('')}</div>`;
+
+    // ── Mi progreso (doctor, 2026-11-07: "a hows your progress tab … a medal system for
+    // rewarding them for consistency and allow them to keep track of their trainings"):
+    // medals across all their plans (AF.medals), this plan's calendar and their finished
+    // workouts — all from af_plan_public's history (supabase/af_v4.sql), no extra request.
+    function history() {
+      const h = data.history;
+      if (h && Array.isArray(h.plans) && h.plans.length && Array.isArray(h.sessions)) return h;
+      // Before af_v4.sql: the current plan's last 60 days.
+      data.history = { plans: [{ i: 0, current: true, name: plan.name, start: plan.start || null, end: AF.planEnd(plan), stop: null, perWeek: plan.days.length, weekdays: plan.weekdays || [] }],
+        sessions: (data.recent || []).filter((x) => x.finished).map((x) => ({ date: x.date, plan: 0, day: x.day })) };
+      return data.history;
+    }
+    const curPlan = (H) => H.plans.find((p) => p.current) || H.plans[H.plans.length - 1];
+    function addFinished(effort) {
+      const H = history(), ci = curPlan(H).i;
+      const nSets = S.items.reduce((a, it) => a + it.sets.length, 0), nDone = S.items.reduce((a, it) => a + it.sets.filter((x) => x.done).length, 0);
+      H.sessions = H.sessions.filter((x) => !(x.date === today() && x.plan === ci && x.day === sel));
+      H.sessions.unshift({ date: today(), plan: ci, day: sel, effort, sets: nSets, setsDone: nDone });
+    }
+    // The plan's own weeks with this plan's workouts (adherence as the specialist sees it).
+    function planWeeks(H) {
+      const ci = curPlan(H).i;
+      return AF.planWeeks({ start: plan.start, end: AF.planEnd(plan), perWeek: plan.days.length, weekdays: plan.weekdays }, H.sessions.filter((x) => x.plan === ci).map((x) => x.date));
+    }
+
+    // Medals: a ribbon and a disc in the tier's metal; locked ones grey.
+    const TIERS = {
+      teal: ['#7be3cb', '#13a389', '#0f8a74', '#1ab89a', '#0f8a74', '#ffffff'],
+      bronce: ['#f2c194', '#b06a33', '#8e5226', '#c97c43', '#9a5a2a', '#4a250b'],
+      plata: ['#f6f8fa', '#a7b1ba', '#87929c', '#9aa6b1', '#76828d', '#36424c'],
+      oro: ['#ffe591', '#d8a21c', '#b5850f', '#e0ad2a', '#b98a12', '#5c3f00'],
+      platino: ['#effcff', '#8ccfdc', '#5fa9b8', '#6fb9c8', '#4e95a4', '#1f5561'],
+      lock: ['#f4f7f6', '#e3e9e7', '#c3cecb', '#e1e7e5', '#d3dcd9', '#9fb2ae'],
+    };
+    const METAL = { bronce: 'Bronce', plata: 'Plata', oro: 'Oro', platino: 'Platino' };
+    const STAR = (() => { let d = ''; for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 12, a = -Math.PI / 2 + i * Math.PI / 5; d += `${i ? 'L' : 'M'}${(32 + r * Math.cos(a)).toFixed(1)} ${(52 + r * Math.sin(a)).toFixed(1)}`; } return `${d}Z`; })();
+    function medalDefs() {
+      if (document.getElementById('medal-defs')) return;
+      const g = Object.entries(TIERS).map(([k, c]) => `<linearGradient id="mg-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join('');
+      document.body.insertAdjacentHTML('beforeend', `<svg id="medal-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${g}</defs></svg>`);
+    }
+    function medalSvg(m, locked, cls) {
+      const k = locked ? 'lock' : m.tier, [, , rim, r1, r2, ink] = TIERS[k];
+      const mark = m.mark === 'check' ? `<path d="M22.5 52l6.5 6.5L41.5 45" fill="none" stroke="${ink}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`
+        : m.mark === 'star' ? `<path d="${STAR}" fill="${ink}"/>`
+        : `<text x="32" y="${m.mark.length > 2 ? 57 : 58.5}" text-anchor="middle" font-size="${m.mark.length > 2 ? 14 : 18}" font-weight="800" fill="${ink}" font-family="'Plus Jakarta Sans', system-ui, sans-serif">${esc(m.mark)}</text>`;
+      return `<svg class="${cls || ''}${locked ? ' lock' : ''}" viewBox="0 0 64 80" aria-hidden="true"><path d="M15 0h13l9 31H24z" fill="${r1}"/><path d="M36 0h13l-9 31H27z" fill="${r2}"/>
+        <circle cx="32" cy="52" r="25" fill="url(#mg-${k})" stroke="${rim}" stroke-width="2"${locked ? ' stroke-dasharray="4 3"' : ''}/><circle cx="32" cy="52" r="19" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>${mark}</svg>`;
+    }
+    const shortD = (iso) => AF.dateOf(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '');
+    const longD = (iso, o) => AF.dateOf(iso).toLocaleDateString('es-MX', o || { day: 'numeric', month: 'long', year: 'numeric' });
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    // How far along a medal still to earn is: [0–1, text].
+    function toGo(m, M, ws) {
+      if (m.metric === 'sessions') { const n = m.need - m.value; return [m.value / m.need, n === 1 ? 'Te falta 1 entrenamiento.' : `Te faltan ${n} entrenamientos.`]; }
+      if (m.metric === 'streak') { const n = m.need - M.stats.streak; return [M.stats.streak / m.need, n === 1 ? 'Te falta 1 semana completa más.' : `Te faltan ${n} semanas completas seguidas.`]; }
+      if (m.metric === 'fullWeeks') { const w = ws.find((x) => x.current), d = w ? Math.min(w.done, plan.days.length) : 0; return [d / plan.days.length, `Esta semana llevas ${d} de ${plan.days.length} entrenamientos.`]; }
+      return [0, m.how];
+    }
+
+    // ── Mis premios (doctor, 2026-11-17): a gift at the 1st, 3rd, 6th and 12th month that counts —
+    // a month counts when they renew the plan at their AF visit and do at least 85%
+    // of its workouts (AF.rewards; the visits and gifts from /.netlify/functions/af-rewards, only
+    // while the rewards are on for this patient). Nothing shows until that answer arrives.
+    // Each gift's drawing (AF.GIFT_ICONS: maleta, toalla, botella, bocina; else a gift box).
+    const giftIco = (g) => AF.giftSvg(g ? g.icon : 'regalo');
+    const monthsTxt = (n) => `${n} ${n === 1 ? 'mes' : 'meses'}`;
+    function loadRewards() {
+      fetch(`/.netlify/functions/af-rewards?t=${encodeURIComponent(token)}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (j && j.enabled) { data.rewards = j; if (view === 'progreso') renderProgress(); } }).catch(() => {});
+    }
+    function rewardsCard(H) {
+      const rw = data.rewards; if (!rw) return '';
+      const R = AF.rewards(H, rw.visits, { gifts: rw.gifts || undefined, minPct: rw.minPct || undefined, maxGap: rw.maxGap || undefined, granted: rw.granted, delivered: rw.delivered }, today());
+      const item = (g) => `<div class="rw-item${g.earned ? ' rw-got' : ''}"><span class="rw-gift${g.earned ? '' : ' lock'}">${giftIco(g)}</span><b>${esc(g.name)}</b>
+          <small>${g.delivered ? 'Entregado' : g.earned ? '¡Ganado!' : monthsTxt(g.m)}</small></div>`;
+      const pending = R.list.filter((g) => g.earned && !g.delivered);
+      let head;
+      if (pending.length) {
+        head = `<div class="rw-next"><span class="rw-gift">${giftIco(pending[0])}</span><div class="nt"><small>¡Ganaste un premio!</small><b>${esc(pending.map((g) => g.name).join(' y '))}</b>
+          <div class="muted">Te lo entregamos en tu próxima cita de Activación Física. ¡Felicidades por tu constancia!</div></div></div>`;
+      } else if (R.next) {
+        const left = R.next.m - R.count, cur = R.current, pct = cur && cur.pct != null ? Math.min(100, cur.pct) : null;
+        const how = R.late || !R.months.length
+          ? 'Agenda tu cita de Activación Física para renovar tu plan y empezar a sumar meses.'
+          : `Te ${left === 1 ? 'falta 1 mes' : `faltan ${left} meses`}. Un mes cuenta cuando renuevas tu plan en tu cita de Activación Física y haces al menos el ${R.minPct}% de tus entrenamientos.`;
+        head = `<div class="rw-next"><span class="rw-gift lock">${giftIco(R.next)}</span><div class="nt"><small>Tu siguiente premio</small><b>${esc(R.next.name)}</b>
+          <div class="muted">${esc(how)}</div>
+          ${pct != null ? `<div class="rw-bar"><div class="bar"><i style="width:${pct}%"></i></div><span class="goal" style="left:${R.minPct}%"></span></div>
+            <div class="muted">Este mes llevas el ${cur.pct}% de tus entrenamientos${cur.due ? `. Tu cita de renovación, antes del ${esc(longD(cur.due, { day: 'numeric', month: 'long' }))}` : ''}.</div>` : ''}</div></div>`;
+      } else head = '<div class="muted">Ya ganaste todos los premios. ¡Felicidades por tu constancia!</div>';
+      return `<div class="card"><div class="sec"><h2>Mis premios</h2><span>${R.count ? `${monthsTxt(R.count)} ${R.count === 1 ? 'cuenta' : 'cuentan'}` : ''}</span></div>
+        ${head}<div class="rw-list">${R.list.map(item).join('')}</div></div>`;
+    }
+
+    function renderProgress() {
+      medalDefs();
+      const H = history(), M = AF.medals(H, today()), ws = planWeeks(H), pr = AF.planProgress(plan);
+      const planned = ws.reduce((a, w) => a + w.planned, 0), pct = planned ? Math.round(100 * ws.reduce((a, w) => a + Math.min(w.done, w.planned), 0) / planned) : null;
+      const earned = M.list.filter((m) => m.earned).length;
+      const next = M.next ? (() => { const [r, txt] = toGo(M.next, M, ws); return `<div class="card next">${medalSvg(M.next, true)}<div class="nt"><small>Tu siguiente medalla</small><b>${esc(M.next.title)}</b>
+          <div class="muted">${esc(txt)}</div><div class="bar"><i style="width:${Math.round(100 * Math.min(1, r))}%"></i></div></div></div>`; })()
+        : '<div class="card muted">Tienes todas las medallas. ¡Felicidades por tu constancia!</div>';
+      const fams = [['constancia', 'Constancia'], ['racha', 'Semanas seguidas'], ['sesiones', 'Entrenamientos']];
+      const medalBtn = (m) => `<button class="medal${m.earned ? '' : ' lock'}" data-medal="${m.id}" aria-label="${esc(m.title)}: ${m.earned ? `obtenida el ${esc(longD(m.earned))}` : 'por obtener'}">${medalSvg(m, !m.earned)}
+          <b>${esc(METAL[m.tier] || m.title)}</b><small>${m.earned ? esc(shortD(m.earned)) : m.need > 1 ? `${m.metric === 'streak' ? Math.min(M.stats.streak, m.need) : m.value}/${m.need}` : 'Por obtener'}</small></button>`;
+      const status = !pr ? '' : pr.ended ? `Concluyó el ${longD(pr.end, { day: 'numeric', month: 'long' })}` : !pr.started ? `Inicia el ${longD(plan.start, { weekday: 'long', day: 'numeric', month: 'long' })}. Si quieres, puedes comenzar antes.`
+        : pr.end ? `Finaliza el ${longD(pr.end, { day: 'numeric', month: 'long' })}` : '';
+      $('#app').innerHTML = `${tabs()}
+        <div class="hello"><h1>¿Cómo vas${data.nombre ? `, ${esc(data.nombre)}` : ''}?</h1><p>Tu constancia, tus medallas y tus entrenamientos.</p></div>
+        <div class="stats">
+          <div class="stat"><b>${M.stats.sessions}</b><span>${M.stats.sessions === 1 ? 'entrenamiento' : 'entrenamientos'}</span></div>
+          <div class="stat"><b>${M.stats.streak}</b><span>${M.stats.streak === 1 ? 'semana seguida' : 'semanas seguidas'}</span></div>
+          <div class="stat"><b>${earned}</b><span>de ${M.list.length} medallas</span></div>
+        </div>
+        ${rewardsCard(H)}
+        ${next}
+        <div class="card"><div class="sec"><h2>Mis medallas</h2><span>${earned} de ${M.list.length}</span></div>
+          ${fams.map(([f, l]) => `<div class="fam">${l}</div><div class="medals">${M.list.filter((m) => m.fam === f).map(medalBtn).join('')}</div>`).join('')}</div>
+        <div class="card"><div class="sec"><h2>${esc(plan.name || 'Tu plan de entrenamiento')}</h2><span>${pr && pr.started && !pr.ended ? (pr.weeks ? `Semana ${pr.week} de ${pr.weeks}` : `Semana ${pr.week}`) : pr && pr.ended ? 'Concluido' : ''}</span></div>
+          <div class="muted">${[pct != null ? `Cumplimiento ${pct}%` : '', status].filter(Boolean).map(esc).join(' · ')}</div>
+          ${calendar(H)}</div>
+        ${workouts(H)}
+        <div class="foot">Tus entrenamientos se guardan cuando tocas «Terminar entrenamiento».</div>`;
+      bottom();
+    }
+
+    // This plan week by week (L–D): ✓ done, dashed = coming up, grey = a training day without a workout.
+    function calendar(H) {
+      const s0 = AF.dateOf(plan.start); if (!s0) return '';
+      const DAY = 864e5, t = AF.dateOf(today()), e0 = AF.dateOf(AF.planEnd(plan)), ci = curPlan(H).i;
+      const done = new Set(H.sessions.map((x) => x.date)), wds = (plan.weekdays || []).map(Number).slice(0, plan.days.length);
+      const mon = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (AF.isoWeekday(d) - 1));
+      // From the week of a workout done before the start, if any; to the plan's end (no end: this week).
+      const early = AF.dateOf(H.sessions.filter((x) => x.plan === ci).map((x) => x.date).sort()[0]);
+      const first = mon(early && early < s0 ? early : s0), last = mon(e0 || (t > s0 ? t : s0));
+      const total = Math.round((last - first) / DAY / 7) + 1, curRow = Math.round((mon(t) - first) / DAY / 7);
+      let from = 0, to = total;
+      if (total > 8) { from = Math.max(0, Math.min(curRow - 5, total - 8)); to = from + 8; }
+      const ok = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      let rows = '';
+      for (let w = from; w < to; w++) {
+        const ws = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 7 * w), wn = Math.round((ws - mon(s0)) / DAY / 7) + 1;
+        let cells = '';
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), iso = AF.ymd(d);
+          const inPlan = d >= s0 && (!e0 || d <= e0), k = inPlan ? wds.indexOf(AF.isoWeekday(d)) : -1;
+          const [cls, label] = done.has(iso) ? ['ok', 'completado'] : !inPlan ? ['out', ''] : k >= 0 && d < t ? ['miss', 'sin registrar'] : k >= 0 ? ['plan', 'programado'] : ['', ''];
+          const isT = d.getTime() === t.getTime();
+          cells += `<div class="c ${cls}${isT ? ' today' : ''}" aria-label="${esc(longD(iso, { weekday: 'long', day: 'numeric', month: 'long' }))}${label ? `: ${label}` : ''}${isT ? ' (hoy)' : ''}"><i>${cls === 'ok' ? ok : cls === 'out' ? '' : d.getDate()}</i></div>`;
+        }
+        rows += `<div class="wk"><span class="wn">${wn >= 1 ? `S${wn}` : ''}</span>${cells}</div>`;
+      }
+      return `<div class="cal"><div class="wk hd"><span></span>${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>${rows}</div>
+        <div class="legend"><span><i class="l-ok"></i>Completado</span>${wds.length ? '<span><i class="l-plan"></i>Programado</span><span><i class="l-miss"></i>Sin registrar</span>' : ''}</div>`;
+    }
+
+    // Finished workouts, newest first.
+    function workouts(H) {
+      const ci = curPlan(H).i, list = H.sessions.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.day - a.day));
+      if (!list.length) return '<div class="card"><div class="sec"><h2>Mis entrenamientos</h2></div><div class="muted">Aquí aparecerán tus entrenamientos completados.</div></div>';
+      const dayOf = (x) => {
+        if (x.plan === ci) { const d = plan.days[x.day]; if (d) { const f = AF.FOCUS[d.focus] || AF.FOCUS.seccion; return [d.name || `Día ${x.day + 1}`, d.focusLabel || (d.groups || []).map((g) => (f.groups[g] || {}).label).filter(Boolean).join(' + ')]; } }
+        const p = H.plans.find((q) => q.i === x.plan), d = p && (p.days || [])[x.day];
+        return [p && p.i !== ci ? p.name : '', d ? d.name : `Día ${x.day + 1}`, d && d.focus];
+      };
+      const rows = list.slice(0, histN).map((x) => {
+        const face = FACES[(x.effort || 0) - 1];
+        const sub = [...dayOf(x), x.sets ? `${x.setsDone}/${x.sets} series` : ''].filter(Boolean).join(' · ');
+        return `<div class="hrow"><div class="h1"><b>${esc(cap(AF.dateOf(x.date).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')))}</b>${face ? `<span>${face[0]} ${face[1]}</span>` : ''}</div>
+          <div class="h2">${esc(sub)}</div></div>`;
+      }).join('');
+      return `<div class="card"><div class="sec"><h2>Mis entrenamientos</h2><span>${list.length} en total</span></div><div>${rows}</div>
+        ${list.length > histN ? '<button class="btn ghost more" data-more>Ver más</button>' : ''}</div>`;
+    }
+
+    function openMedal(id) {
+      medalDefs();
+      const H = history(), M = AF.medals(H, today()), m = M.list.find((x) => x.id === id); if (!m) return;
+      const [r, txt] = m.earned ? [1, ''] : toGo(m, M, planWeeks(H));
+      openSheet(`<div class="center">${medalSvg(m, !m.earned, 'big-medal')}<h2>${esc(m.title)}</h2><p class="sub">${esc(m.how)}</p>
+        ${m.earned ? `<p class="sub"><b>Obtenida el ${esc(longD(m.earned))}</b></p>` : `${txt !== m.how ? `<p class="sub">${esc(txt)}</p>` : ''}<div class="bar"><i style="width:${Math.round(100 * Math.min(1, r))}%"></i></div>`}
+        <button class="btn ghost" data-close style="margin-top:12px">Cerrar</button></div>`);
+    }
+
+    function render() {
+      if (view === 'progreso') return renderProgress();
+      const d = plan.days[sel], done = doneThisWeek();
+      const focus = AF.FOCUS[d.focus] || AF.FOCUS.seccion;
+      const focusTxt = (d.groups || []).map((g) => (focus.groups[g] || {}).label).filter(Boolean).join(' + ');
+      const place = (AF.PLACES[d.place] || {}).label;
+      const nSets = S.items.reduce((a, it) => a + it.sets.length, 0), nDone = S.items.reduce((a, it) => a + it.sets.filter((s) => s.done).length, 0);
+      const mins = Math.round((d.items || []).reduce((a, it) => a + AF.planSecs(it), 0) / 60);
+      // Duration / start (staff set them in Programación): week of the plan, or that it ended.
+      const pr = AF.planProgress(plan), dt = (iso, o) => AF.dateOf(iso).toLocaleDateString('es-MX', o || { day: 'numeric', month: 'long' });
+      const wk = pr && pr.started && !pr.ended ? (pr.weeks ? ` · Semana ${pr.week} de ${pr.weeks}` : ` · Semana ${pr.week}`) : '';
+      const goals = String(plan.goals || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const status = !pr ? '' : pr.ended ? `<div class="note">Tu plan concluyó el ${esc(dt(pr.end))}. Agenda tu cita de revaloración para revisar tus resultados y preparar tu siguiente plan.</div>`
+        : !pr.started ? `<div class="note">Tu plan inicia el ${esc(dt(plan.start, { weekday: 'long', day: 'numeric', month: 'long' }))}. Si quieres, puedes comenzar antes.</div>` : '';
+      $('#app').innerHTML = `${tabs()}
+        <div class="hello"><h1>Hola${data.nombre ? `, ${esc(data.nombre)}` : ''} 💪</h1><p>${esc(plan.name || 'Tu plan de entrenamiento')}${wk}</p><button class="lnk" data-tour>¿Cómo funciona?</button></div>
+        ${!tour && !tourSeen() ? '<div class="tour-card"><div><b>¿Primera vez aquí?</b><span>Mira en 1 minuto cómo funciona tu plan.</span></div><button class="tc-go" data-tour>Ver cómo funciona</button><button class="tc-x" data-tour-no aria-label="Cerrar">✕</button></div>' : ''}
+        ${goals.length ? `<div class="goals">Objetivos de tu plan:<ul>${goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
+        ${status}
+        <div class="week"><div class="week-t"><span>Esta semana</span><span><b>${done.size}</b> de ${plan.days.length} entrenamientos</span></div><div class="bar"><i style="width:${Math.min(100, Math.round(100 * done.size / plan.days.length))}%"></i></div></div>
+        <div class="days">${plan.days.map((x, i) => {
+          const f = AF.FOCUS[x.focus] || AF.FOCUS.seccion;
+          const wd = (plan.weekdays || [])[i];
+          return `<button class="day${i === sel ? ' on' : ''}" data-day="${i}"><b>${esc(x.name || `Día ${i + 1}`)}</b>${done.has(i) ? '<span class="ok">✓</span>' : ''}<small>${esc([wd ? AF.WEEKDAYS[wd - 1] : '', (x.groups || []).map((g) => (f.groups[g] || {}).label).filter(Boolean).join(' + ')].filter(Boolean).join(' · '))}</small></button>`;
+        }).join('')}</div>
+        <div class="dayinfo">${focusTxt ? `<span class="chip">${esc(focusTxt)}</span>` : ''}${place ? `<span class="chip">📍 ${esc(place)}</span>` : ''}<span class="chip">⏱ ~${Math.max(5, mins)} min</span><span class="chip">${nDone}/${nSets} series</span></div>
+        ${plan.notes ? `<div class="note">${esc(plan.notes)}</div>` : ''}
+        ${warm('warmup', 'Antes de empezar', 'Calentamiento')}
+        ${S.items.map((it, i) => card(it, i, d)).join('')}
+        ${warm('cooldown', 'Al terminar', 'Estiramiento')}
+        <div class="foot">Si sientes dolor, mareo o falta de aire, detente y avisa a tu especialista.</div>`;
+      bottom();
+    }
+
+    function card(it, i, d) {
+      const p = (d.items || [])[i] || {}, e = AF.get(lib, plan, it.ex), orig = it.from ? AF.get(lib, plan, it.from) : null;
+      const timed = !!p.secs, allDone = it.sets.every((s) => s.done);
+      // Bodyweight with no load prescribed: no kg box (cardio/stretches neither).
+      const noKg = !p.kg && (!e || e.custom || ['peso_corporal', 'barra_dominadas'].includes(e.e) || e.c === 'cardio' || e.c === 'movilidad');
+      const last = lastLog(sel, it.ex);
+      const steps = e && e.st ? e.st : null;
+      const video = p.video || (e && e.video);
+      return `<div class="ex${allDone ? ' done' : ''}" id="ex-${i}">
+        ${anim(e, `${i + 1}/${S.items.length}`)}
+        <div class="exb">
+          <div class="exn">${esc(e ? e.n : it.ex)}</div>
+          <div class="dose">${esc(AF.doseText(p))}</div>
+          <div class="meta">${p.rest ? `Descanso ${p.rest >= 60 && p.rest % 60 === 0 ? `${p.rest / 60} min` : `${p.rest} s`}` : ''}${e && e.e ? `${p.rest ? ' · ' : ''}${esc(AF.EQUIP[e.e] || '')}` : ''}${orig ? ` · cambiado de ${esc(orig.n)}` : ''}</div>
+          ${last ? `<div class="last">La vez pasada: ${esc(last)}</div>` : ''}
+          ${p.note ? `<div class="exnote">${esc(p.note)}</div>` : ''}
+          <div class="row-acts">
+            ${steps ? `<button class="lnk" data-how="${i}">Cómo se hace</button>` : ''}
+            ${video && AF.youtubeId(video) ? `<a class="lnk" href="https://www.youtube.com/watch?v=${AF.youtubeId(video)}" target="_blank" rel="noopener noreferrer">▶ Ver video</a>` : ''}
+            ${e && !e.custom && plan.swap !== false ? `<button class="lnk" data-swap="${i}">⇄ Cambiar ejercicio</button>` : ''}
+          </div>
+          <ol class="steps" id="how-${i}" hidden>${(steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+          <div class="sets">${it.sets.map((s, k) => `
+            <div class="set${timed ? ' timed' : ''}">
+              <span class="sn">Serie ${k + 1}</span>
+              ${noKg ? '<span></span>' : `<label class="fld"><input inputmode="decimal" data-kg="${i}:${k}" value="${esc(s.kg)}" placeholder="—"><span>kg</span></label>`}
+              ${timed ? `<button class="go" data-run="${i}:${k}">▶ ${p.secs >= 120 ? `${Math.round(p.secs / 60)} min` : `${p.secs} s`}</button>`
+                : `<label class="fld"><input inputmode="numeric" data-reps="${i}:${k}" value="${esc(s.reps)}" placeholder="${esc(p.reps || '—')}"><span>reps</span></label>`}
+              <button class="chk${s.done ? ' on' : ''}" data-done="${i}:${k}" aria-label="Serie ${k + 1} hecha">✓</button>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function bottom() {
+      const b = $('#bottom'), nDone = S.items.reduce((a, it) => a + it.sets.filter((s) => s.done).length, 0);
+      b.hidden = view !== 'plan';
+      if (b.hidden) return;
+      $('#bottom-in').innerHTML = `${timer ? `<div class="timer"><span class="tt" id="tt">${fmt(timer.left)}</span><span class="tl">${esc(timer.label)}</span><button data-skip>${timer.kind === 'rest' ? 'Saltar' : 'Listo'}</button></div>` : ''}
+        <button class="btn" data-finish ${nDone ? '' : 'disabled'}>Terminar entrenamiento</button>`;
+    }
+
+    // ── timers: rest after a set, and the hold/time of a timed set ──
+    let ac = null;
+    function beep() {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.35);
+      } catch (_) { /* no sound */ }
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+    }
+    function startTimer(kind, secs, label, onEnd) {
+      stopTimer();
+      const end = Date.now() + secs * 1000;
+      timer = { kind, left: secs, label, onEnd };
+      timer.h = setInterval(() => {
+        timer.left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        const el = $('#tt'); if (el) el.textContent = fmt(timer.left);
+        if (timer.left <= 0) { const cb = timer.onEnd; stopTimer(); beep(); if (cb) cb(); bottom(); }
+      }, 250);
+      bottom();
+    }
+    function stopTimer() { if (timer) clearInterval(timer.h); timer = null; }
+
+    function setDone(i, k, on) {
+      const it = S.items[i], p = plan.days[sel].items[i] || {};
+      it.sets[k].done = on;
+      // When it was ticked: how long the workout and each exercise take (AF.workoutTime).
+      if (on) it.sets[k].at = Date.now(); else { delete it.sets[k].at; delete it.sets[k].go; }
+      persist();
+      render();
+      if (on && p.rest && !(k === it.sets.length - 1 && i === S.items.length - 1)) startTimer('rest', p.rest, 'Descanso: respira y prepárate para la siguiente serie');
+    }
+
+    // ── swap for an easier / similar one of the same muscle ──
+    function openSwap(i) {
+      const it = S.items[i], d = plan.days[sel], cur = AF.get(lib, plan, it.from || it.ex);
+      const alts = AF.alternatives(lib, cur, d.equipment, 5).filter((a) => a.x.id !== it.ex);
+      openSheet(`<h2>Cambiar ejercicio</h2><p class="sub">Mismo músculo, misma cantidad de series. Elige uno que puedas hacer bien.</p>
+        ${it.from ? `<button class="alt" data-pick="${i}:${esc(it.from)}">${anim(cur)}<span><span class="tag">Original</span><b>${esc(cur.n)}</b><small>${esc(AF.EQUIP[cur.e] || '')}</small></span></button>` : ''}
+        ${alts.length ? alts.map((a) => `<button class="alt" data-pick="${i}:${esc(a.x.id)}">${anim(a.x)}<span>${a.easier ? '<span class="tag">Más fácil</span>' : ''}<b>${esc(a.x.n)}</b><small>${esc(AF.EQUIP[a.x.e] || '')}</small></span></button>`).join('')
+          : '<p class="sub">No hay otra opción con el equipo de este día.</p>'}
+        <button class="btn ghost" data-close style="margin-top:6px">Cancelar</button>`);
+    }
+    function pick(i, id) {
+      const it = S.items[i];
+      const orig = it.from || it.ex;
+      it.ex = id;
+      it.from = id === orig ? undefined : orig;
+      persist(); closeSheet(); render();
+      const el = document.getElementById(`ex-${i}`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    // ── finish: how hard it was + a note for the specialist ──
+    function openFinish() {
+      let diff = 0;
+      openSheet(`<h2>¿Qué tan difícil fue?</h2><p class="sub">Tu especialista lo verá para ajustar tu plan.</p>
+        <div class="faces">${FACES.map(([f, l], k) => `<button class="face" data-face="${k + 1}"><span>${f}</span><small>${l}</small></button>`).join('')}</div>
+        <textarea id="fin-c" maxlength="1000" placeholder="¿Algo que quieras contarle? (opcional)"></textarea>
+        <button class="btn" id="fin-ok" style="margin-top:12px">Guardar entrenamiento</button>
+        <button class="btn ghost" data-close style="margin-top:8px">Seguir entrenando</button>`);
+      sheet.addEventListener('click', (ev) => {
+        const f = ev.target.closest('[data-face]');
+        if (f) { diff = +f.dataset.face; sheet.querySelectorAll('.face').forEach((x) => x.classList.toggle('on', x === f)); }
+      });
+      $('#fin-ok').onclick = async () => {
+        const b = $('#fin-ok'); b.disabled = true; b.textContent = 'Guardando…';
+        try {
+          await save(true, diff || null, $('#fin-c').value);
+          closeSheet(); stopTimer();
+          const had = new Set(AF.medals(history(), today()).list.filter((m) => m.earned).map((m) => m.id));
+          (data.recent = data.recent || []).unshift({ date: today(), day: sel, finished: true });
+          addFinished(diff || null);
+          const won = AF.medals(history(), today()).list.filter((m) => m.earned && !had.has(m.id));
+          const done = doneThisWeek();
+          $('#bottom').hidden = true;
+          $('#app').innerHTML = `<div class="done-box"><div class="big">🎉</div><h2>¡Excelente trabajo${data.nombre ? `, ${esc(data.nombre)}` : ''}!</h2>
+            <p>Llevas ${done.size} de ${plan.days.length} entrenamientos esta semana.</p>
+            ${won.map((m) => `<div class="won">${medalSvg(m)}<div><small>¡Nueva medalla!</small><b>${esc(m.title)}</b></div></div>`).join('')}
+            <button class="btn" data-back>Ver mi plan</button><button class="btn ghost" data-tab="progreso" style="margin-top:8px">Ver mi progreso</button></div>`;
+          window.scrollTo(0, 0);
+        } catch (e) {
+          b.disabled = false; b.textContent = 'Guardar entrenamiento';
+          alert('No se pudo guardar. Revisa tu conexión e intenta de nuevo.');
+        }
+      };
+    }
+    async function save(finished, difficulty, comment) {
+      const log = { items: S.items.map((it) => ({ ex: it.ex, ...(it.from ? { from: it.from } : {}), sets: it.sets.map((s) => ({ kg: s.kg === '' ? null : +s.kg, reps: s.reps === '' ? null : +s.reps, done: !!s.done, ...(s.done && s.at ? { at: s.at } : {}), ...(s.done && s.go ? { go: s.go } : {}) })) })) };
+      // The times, summed up for Reportes (it reads only this): each exercise's
+      // [id, seconds, seconds the plan expects] — the raw stamps stay on the sets.
+      if (finished) log.end = Date.now();
+      const tm = AF.workoutTime(log), items = plan.days[S.day].items || [];
+      if (tm) log.time = { total: tm.total, late: tm.late, sets: tm.sets, ex: log.items.map((it, i) => [it.ex, tm.ex[i], AF.planSecs(items[i] || {})]) };
+      await rpc('af_session_save', { p_token: token, p_date: today(), p_day: S.day, p_log: log, p_difficulty: difficulty, p_comment: comment || null, p_finished: !!finished });
+      S.saved = Date.now(); S.dirty = false; if (finished) S.finished = true;
+      try { localStorage.setItem(key(S.day), JSON.stringify(S)); } catch (_) { /* fine */ }
+    }
+    // Left halfway: what was done still reaches the specialist (at most every 10 min).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && S && S.dirty && !S.finished && Date.now() - (S.saved || 0) > 600000
+        && S.items.some((it) => it.sets.some((s) => s.done))) save(false).catch(() => {});
+    });
+
+    function openSheet(html) {
+      closeSheet();
+      sheet = document.createElement('div');
+      sheet.className = 'sheet-bg';
+      sheet.innerHTML = `<div class="sheet">${html}</div>`;
+      sheet.addEventListener('click', (ev) => { if (ev.target === sheet || ev.target.closest('[data-close]')) closeSheet(); });
+      document.body.appendChild(sheet);
+    }
+    function closeSheet() { if (sheet) sheet.remove(); sheet = null; }
+
+    function selectDay(i) { sel = i; S = session(i); stopTimer(); render(); window.scrollTo({ top: 0 }); }
+
+    document.addEventListener('click', (ev) => {
+      const t = ev.target.closest('button, a');
+      if (!t) return;
+      if (t.dataset.tnext != null) return tour && tour.i === TOUR.length - 1 ? endTour() : tourStep(tour.i + 1);
+      if (t.dataset.tback != null) return tourStep(tour.i - 1);
+      if (t.dataset.tskip != null) return endTour();
+      if (tour) return; // the tour only shows
+      if (t.dataset.tour != null) return startTour();
+      if (t.dataset.tourNo != null) { markSeen(); return render(); }
+      if (t.dataset.day != null) return selectDay(+t.dataset.day);
+      if (t.dataset.how != null) { const el = document.getElementById(`how-${t.dataset.how}`); el.hidden = !el.hidden; t.textContent = el.hidden ? 'Cómo se hace' : 'Ocultar pasos'; return; }
+      if (t.dataset.done) { const [i, k] = t.dataset.done.split(':').map(Number); return setDone(i, k, !S.items[i].sets[k].done); }
+      if (t.dataset.run) {
+        const [i, k] = t.dataset.run.split(':').map(Number), p = plan.days[sel].items[i] || {};
+        const e = AF.get(lib, plan, S.items[i].ex);
+        S.items[i].sets[k].go = Date.now(); persist(); // a timed set's own start (AF.workoutTime)
+        return startTimer('work', p.secs, `${e ? e.n : 'Ejercicio'} · serie ${k + 1}`, () => setDone(i, k, true));
+      }
+      if (t.dataset.skip != null) { const cb = timer && timer.kind === 'work' ? timer.onEnd : null; stopTimer(); if (cb) cb(); bottom(); return; }
+      if (t.dataset.swap != null) return plan.swap === false ? undefined : openSwap(+t.dataset.swap);
+      if (t.dataset.pick) { const [i, id] = [+t.dataset.pick.split(':')[0], t.dataset.pick.slice(t.dataset.pick.indexOf(':') + 1)]; return pick(i, id); }
+      if (t.dataset.finish != null) return openFinish();
+      if (t.dataset.back != null) { view = 'plan'; return selectDay(sel); }
+      if (t.dataset.tab) { closeSheet(); view = t.dataset.tab; render(); window.scrollTo({ top: 0 }); return; }
+      if (t.dataset.medal) return openMedal(t.dataset.medal);
+      if (t.dataset.more != null) { histN += 10; return renderProgress(); }
+    });
+    document.addEventListener('change', (ev) => {
+      const t = ev.target;
+      if (t.dataset.kg) { const [i, k] = t.dataset.kg.split(':').map(Number); S.items[i].sets[k].kg = t.value.replace(',', '.').replace(/[^\d.]/g, ''); persist(); }
+      if (t.dataset.reps) { const [i, k] = t.dataset.reps.split(':').map(Number); S.items[i].sets[k].reps = t.value.replace(/\D/g, ''); persist(); }
+    });
+
+    // ── ¿Cómo funciona? (doctor, 2026-11-08: "a little tutorial, something like storylane
+    // but inside the app that allows the AF doctor to show her patients quickly, in under 10
+    // steps, how the app works"): a spotlight over the real page, 9 steps — sets and time,
+    // the weight, a whole workout through «¿cómo te sentiste?», and the progress over time.
+    // It only shows: the page underneath can't be tapped, nothing is checked or saved.
+    // From the app: Activación Física → Más opciones → Tutorial para el paciente (?tour=1).
+    const TOUR_KEY = 'af:tour:seen';
+    const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch (_) { return true; } };
+    const markSeen = () => { try { localStorage.setItem(TOUR_KEY, '1'); } catch (_) { /* fine */ } };
+    const firstEx = () => document.getElementById('ex-0');
+    const inEx = (q) => { const x = firstEx(); return x ? x.querySelector(q) : null; };
+    // The first exercise with a kg box (not every one has a load).
+    const kgRow = () => { const f = document.querySelector('[data-kg]'); return f ? f.closest('.set') : inEx('.set'); };
+    const TOUR = [
+      { view: 'plan', at: () => [$('.days')], t: 'Tus entrenamientos',
+        p: 'Elige el entrenamiento que toca hoy. La ✓ marca los que ya hiciste esta semana.' },
+      { view: 'plan', at: () => [inEx('.exn'), inEx('.dose'), inEx('.meta')], t: 'Series, repeticiones y tiempo',
+        p: 'Debajo del nombre de cada ejercicio ves cuántas series y repeticiones (o cuántos segundos) lleva, y cuánto descansar entre series.' },
+      { view: 'plan', at: () => [inEx('.row-acts')], t: 'Cómo se hace',
+        p: 'Toca «Cómo se hace» o «Ver video» para ver la técnica. Si no puedes hacer un ejercicio, «Cambiar ejercicio» te da otra opción para el mismo músculo.' },
+      { view: 'plan', at: () => { const r = kgRow(), ex = r && r.closest('.ex'); return [r, ex && ex.querySelector('.last')]; }, t: 'Anota el peso de cada serie',
+        p: 'Escribe los kilos que usaste. «La vez pasada» te recuerda lo que hiciste. Si las últimas repeticiones te salieron fáciles, sube un poco el peso la siguiente vez; si no pudiste terminarlas con buena técnica, bájalo.' },
+      { view: 'plan', at: () => [inEx('.set .go'), inEx('.set .chk')], t: 'Marca cada serie',
+        p: 'Al terminar una serie toca ✓ y empieza el descanso con su temporizador. En los ejercicios por tiempo, toca ▶ y el reloj cuenta por ti.' },
+      { view: 'plan', at: () => [$('[data-finish]')], t: '¿Cómo te sentiste?', faces: true,
+        p: 'Al acabar toca «Terminar entrenamiento» y elige qué tan difícil fue. Si quieres, deja un comentario: tu especialista lo ve para ajustar tu plan.' },
+      { view: 'plan', at: () => [$('[data-tab="progreso"]')], t: 'Mi progreso',
+        p: 'Aquí ves todo tu avance. Vamos a verlo.' },
+      { view: 'progreso', at: () => [$('.stats'), $('.next')], t: 'Tu constancia',
+        p: 'Cuántos entrenamientos llevas, tus semanas seguidas y tus medallas. Aquí ves cuál es tu siguiente medalla y cuánto te falta.' },
+      { view: 'progreso', at: () => { const c = $('.cal'); return [c ? c.closest('.card') : $('.hrow')]; }, t: 'Tu avance en el tiempo',
+        p: 'Cada ✓ es un entrenamiento completado. Más abajo está tu historial, con qué tan difícil fue cada uno.' },
+    ];
+    let tour = null; // { i, block, hole, tip }
+    function startTour() {
+      closeSheet(); markSeen();
+      if (tour) endTour(true);
+      tour = { i: 0, block: document.createElement('div'), hole: document.createElement('div'), tip: document.createElement('div') };
+      tour.block.className = 'tour-block'; tour.hole.className = 'tour-hole'; tour.tip.className = 'tour-tip';
+      tour.tip.setAttribute('role', 'dialog'); tour.tip.setAttribute('aria-live', 'polite');
+      document.body.appendChild(tour.block); document.body.appendChild(tour.hole); document.body.appendChild(tour.tip);
+      tourStep(0);
+    }
+    function endTour(quiet) {
+      if (!tour) return;
+      [tour.block, tour.hole, tour.tip].forEach((x) => x.remove());
+      tour = null;
+      if (quiet) return;
+      view = 'plan'; render(); window.scrollTo(0, 0);
+    }
+    function tourStep(i) {
+      if (!tour) return;
+      tour.i = Math.max(0, Math.min(TOUR.length - 1, i));
+      const st = TOUR[tour.i], last = tour.i === TOUR.length - 1;
+      if (view !== st.view) { view = st.view; render(); }
+      tour.tip.innerHTML = `<small>Paso ${tour.i + 1} de ${TOUR.length}</small><h3>${esc(st.t)}</h3><p>${esc(st.p)}</p>
+        ${st.faces ? `<div class="faces">${FACES.map(([f, l]) => `<div class="face"><span>${f}</span><small>${l}</small></div>`).join('')}</div>` : ''}
+        <div class="tour-nav"><button class="tn-skip" data-tskip>${last ? '' : 'Saltar'}</button>${tour.i ? '<button class="tn-back" data-tback>Atrás</button>' : ''}<button class="tn-next" data-tnext>${last ? '¡Empezar! 💪' : 'Siguiente'}</button></div>`;
+      tourPlace(true);
+    }
+    // Where the step's elements are: scrolled into view (unless fixed at the bottom), the
+    // spotlight around them, the card below them — or above, when there's no room.
+    function tourPlace(scroll) {
+      if (!tour) return;
+      const els = TOUR[tour.i].at().filter((x) => x && x.getClientRects().length);
+      const box = () => {
+        const rs = els.map((x) => x.getBoundingClientRect());
+        if (!rs.length) return null;
+        const top = Math.min(...rs.map((r) => r.top)), left = Math.min(...rs.map((r) => r.left)), bottom = Math.max(...rs.map((r) => r.bottom)), right = Math.max(...rs.map((r) => r.right));
+        return { top, left, bottom, right };
+      };
+      let r = box();
+      const fixed = els.some((x) => x.closest('.bottom'));
+      if (r && scroll && !fixed) { window.scrollTo(0, Math.max(0, window.pageYOffset + r.top - 84)); r = box(); }
+      const tip = tour.tip, hole = tour.hole, H = window.innerHeight, pad = 6;
+      tip.style.top = tip.style.bottom = ''; tip.style.transform = '';
+      if (!r) { hole.className = 'tour-hole none'; hole.removeAttribute('style'); tip.style.top = '50%'; tip.style.transform = 'translateY(-50%)'; return; }
+      hole.className = 'tour-hole';
+      Object.assign(hole.style, { top: `${r.top - pad}px`, left: `${r.left - pad}px`, width: `${r.right - r.left + 2 * pad}px`, height: `${r.bottom - r.top + 2 * pad}px` });
+      const th = tip.offsetHeight, below = H - r.bottom - pad - 12, above = r.top - pad - 12;
+      if (below >= th + 8) tip.style.top = `${r.bottom + pad + 12}px`;
+      else if (above >= th + 8) tip.style.bottom = `${H - r.top + pad + 12}px`;
+      else tip.style.bottom = '16px';
+    }
+    window.addEventListener('resize', () => tourPlace(false));
+    document.addEventListener('keydown', (ev) => {
+      if (!tour) return;
+      if (ev.key === 'Escape') endTour();
+      else if (ev.key === 'ArrowRight') tourStep(tour.i + 1);
+      else if (ev.key === 'ArrowLeft') tourStep(tour.i - 1);
+    });
+
+    (async () => {
+      if (!token) { $('#app').innerHTML = '<div class="msg"><b>Enlace incompleto</b>Abre el enlace completo que te compartió tu especialista.</div>'; return; }
+      try {
+        [lib, data] = await Promise.all([AF.load(), rpc('af_plan_public', { p_token: token })]);
+      } catch (e) {
+        $('#app').innerHTML = '<div class="msg"><b>No se pudo cargar tu plan</b>Revisa tu conexión a internet e intenta de nuevo.<br><br><button class="btn" onclick="location.reload()">Reintentar</button></div>';
+        return;
+      }
+      if (!data || !data.plan || !Array.isArray(data.plan.days) || !data.plan.days.length) {
+        $('#app').innerHTML = '<div class="msg"><b>Este plan ya no está disponible</b>Pide a tu especialista el enlace de tu plan actual.</div>';
+        return;
+      }
+      plan = data.plan;
+      loadRewards();
+      const done = doneThisWeek();
+      let first = plan.days.findIndex((_, i) => !done.has(i));
+      // With weekdays assigned, today's day of the plan comes first (unless already done).
+      const todayIdx = (plan.weekdays || []).indexOf(AF.isoWeekday(new Date()));
+      if (todayIdx >= 0 && todayIdx < plan.days.length && !done.has(todayIdx)) first = todayIdx;
+      // A workout started today on this phone comes first.
+      plan.days.forEach((_, i) => { try { const s = JSON.parse(localStorage.getItem(key(i)) || 'null'); if (s && !s.finished && s.items && s.items.some((it) => it.sets.some((x) => x.done))) first = i; } catch (_) { /* fine */ } });
+      selectDay(first < 0 ? 0 : first);
+      if (new URLSearchParams(location.search).get('tour') === '1') startTour();
+    })();
+  })();
+  </script>
+</body>
+</html>
