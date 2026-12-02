@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pago · demo</title>
+<!-- The demo's payment links open here: the fake Stripe checkout (server/core.mjs), served by the tab that owns the demo (boot.js). -->
+<script src="boot.js"></script>
+<style>body{font-family:system-ui,sans-serif;background:#f6f9fc;color:#1a1f36;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box;text-align:center}</style>
+</head>
+<body>
+<p>Cargando…</p>
+<script>
+(function () {
+  var id = new URLSearchParams(location.search).get('id') || '';
+  function render(method) {
+    return fetch('__loom/pay/' + encodeURIComponent(id), { method: method }).then(function (r) { return r.text(); }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      document.title = doc.title;
+      doc.querySelectorAll('style').forEach(function (s) { document.head.appendChild(s); });
+      document.body.innerHTML = doc.body.innerHTML;
+      var form = document.querySelector('form');
+      if (form) form.addEventListener('submit', function (e) { e.preventDefault(); form.querySelector('button').disabled = true; render('POST'); });
+    });
+  }
+  render('GET').catch(function () {
+    document.body.innerHTML = '<p>Este enlace de pago es de la demo: funciona mientras la demo esté abierta en otra pestaña.</p>';
+  });
+})();
+</script>
+</body>
+</html>

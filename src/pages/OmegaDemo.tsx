@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { DEMO_T, DemoTContext, useT, isDemoLang, type DemoLang, type DemoDict } from "./omegaDemoI18n";
+
+// The guided demo points to the live one (the real app, OmegaLiveDemo).
+const LIVE_LABEL: Record<DemoLang, string> = { es: "Probar la app real", en: "Try the real app", pt: "Testar o app real" };
 
 // Language-neutral patient records. Display name, gender and condition are
 // resolved from the active dictionary so the roster reads natively per language.
@@ -1354,6 +1357,9 @@ function DemoUI({ lang, onLangChange }: { lang: DemoLang; onLangChange: (l: Demo
       {/* DEMO DISCLAIMER */}
       <div className="shrink-0 bg-[#0e1c1a] text-white text-center py-1.5 text-[11px] tracking-wide px-4">
         {t.disclaimer}
+        <Link to={`/omega/demo/live?lang=${lang}`} className="ml-2 underline underline-offset-2 font-semibold text-[#7ce0cb] hover:text-white">
+          {LIVE_LABEL[lang]} →
+        </Link>
       </div>
 
       {/* TOP NAV — logo + tabs left-aligned, single action right, matching the real app's layout.

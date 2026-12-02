@@ -28,9 +28,9 @@ const SCHEMA = {
 }
 
 const OMEGA = {
-  title: 'Omega | Software para clínicas de bariatría y metabolismo',
+  title: 'Omega | Software para consultorios y clínicas médicas',
   description:
-    'Omega Gestionador de Clínica Inteligente: expediente completo, lectura automática de laboratorios e InBody, calculadoras de riesgo clínico y automatización por WhatsApp para clínicas en México.',
+    'Omega Gestionador de Clínica Inteligente: expediente digital, lectura automática de laboratorios, agenda, confirmaciones por WhatsApp, cobros y reportes de ingresos para consultorios y clínicas de cualquier especialidad en México.',
   image: '/omega-social.png',
 }
 
@@ -55,21 +55,22 @@ const OMEGA_JSONLD = {
   publisher: ORGANIZATION,
   audience: {
     '@type': 'Audience',
-    audienceType: 'Médicos bariatras, especialistas en metabolismo y clínicas de obesidad en México',
+    audienceType: 'Médicos, consultorios y clínicas de cualquier especialidad en México',
   },
   featureList: [
-    'Expediente clínico completo del paciente',
-    'Lectura automática de estudios de laboratorio e InBody',
+    'Expediente clínico digital del paciente',
+    'Formulario de ingreso que el paciente llena desde su celular',
+    'Lectura automática de estudios de laboratorio en PDF e InBody',
+    'Notas de consulta por voz con IA',
     'Resumen clínico del paciente generado con IA',
-    'Calculadoras de riesgo: Framingham, FINDRISC, HOMA-IR, TyG, VAI, FLI, NAFLD',
-    'Estadificación EOSS sugerida automáticamente',
-    'Tamizaje de sarcopenia (SARC-F)',
-    'Seguimiento de tratamiento GLP-1 y metas de peso',
-    'Medidas de circunferencias con diagrama corporal',
-    'Calendario integrado con sincronización a Google Calendar',
-    'Confirmaciones y recordatorios de cita automáticos por WhatsApp',
-    'Reconocimiento de voz con IA para notas de consulta',
-    'Soporte multi-doctor y formularios personalizables por clínica',
+    'Agenda de varios doctores con sincronización a Google Calendar y Apple Calendar',
+    'Confirmaciones, recordatorios y reagendado automáticos por WhatsApp',
+    'Aviso al paciente cuando toca su próxima cita, con horarios para agendar',
+    'Registro de cobros por cita y enlaces de pago con tarjeta',
+    'Reportes de ingresos, citas, cancelaciones, retención y valor de vida del paciente',
+    'Bot de WhatsApp para prospectos de anuncios de Meta y Google',
+    'Calculadoras de riesgo: Framingham, FINDRISC, HOMA-IR, EOSS, PREVENT, CKM, ASA, Caprini, RCRI, ARISCAT',
+    'Soporte multi-doctor y formularios personalizables por especialidad',
   ],
   offers: [
     ['Base', '800', 'Lo esencial para dejar de usar papel y hojas de cálculo.'],
@@ -92,7 +93,7 @@ if (VIDEO_ID) {
     '@type': 'VideoObject',
     name: 'Recorrido completo de Omega Gestionador de Clínica Inteligente',
     description:
-      'Recorrido por el expediente del paciente, la lectura automática de laboratorios e InBody, las calculadoras de riesgo clínico y la automatización por WhatsApp.',
+      'Recorrido por el expediente del paciente, la lectura automática de laboratorios, la agenda y la automatización por WhatsApp.',
     thumbnailUrl: `https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg`,
     embedUrl: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}`,
     uploadDate: VIDEO_UPLOAD_DATE,
@@ -117,6 +118,7 @@ const ROUTES = [
   { path: 'contact', meta: SCHEMA, jsonld: SCHEMA_JSONLD, priority: '0.7' },
   { path: 'omega', meta: OMEGA, jsonld: OMEGA_JSONLD, priority: '1.0' },
   { path: 'omega/demo', meta: OMEGA, jsonld: OMEGA_JSONLD, priority: '0.6' },
+  { path: 'omega/demo/live', meta: OMEGA, jsonld: OMEGA_JSONLD, priority: '0.6' },
 ]
 
 const esc = (s) =>

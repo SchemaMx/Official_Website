@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendlyButton } from '@/components/CalendlyButton'
+import { demoPath } from '@/pages/omegaDemoApp'
 
 type Lang = 'es' | 'en' | 'pt'
 
@@ -8,6 +9,7 @@ type TourTab = { id: string; label: string; title: string; desc: string; items: 
 type Tier = { name: string; price: string; cadence: string; intro: string; features: string[]; highlight?: boolean; cta: string }
 type WhyRow = { generic: string; omega: string }
 type HeroApt = { time: string; name: string; type: string; confirmed: boolean }
+type Pillar = { title: string; desc: string; items: string[] }
 
 type Content = {
   navProduct: string
@@ -29,6 +31,11 @@ type Content = {
   heroBadgeTitle: string
   heroBadgeSub: string
   heroCardNote: string
+  forEyebrow: string
+  forTitle: string
+  forSub: string
+  forSpecialties: string[]
+  forPillars: Pillar[]
   videoEyebrow: string
   videoTitle: string
   videoSub: string
@@ -76,11 +83,11 @@ const CONTENT: Record<Lang, Content> = {
     navWhy: 'Por qué Omega',
     navPricing: 'Precios',
     navDemo: 'Probar demo',
-    heroBadge: 'Software para clínicas de bariatría y metabolismo',
-    heroTitle1: 'Menos captura manual.',
+    heroBadge: 'Software para consultorios y clínicas médicas',
+    heroTitle1: 'Menos papel.',
     heroTitle2: 'Más tiempo con tus pacientes.',
     heroBody:
-      'Omega Gestionador de Clínica Inteligente lee tus laboratorios y básculas InBody automáticamente, arma el expediente del paciente por ti, y confirma citas por WhatsApp sin que nadie tenga que llamar.',
+      'Omega Gestionador de Clínica Inteligente reúne el expediente, la agenda, las confirmaciones por WhatsApp y los cobros de tu consultorio en un solo lugar. Lee tus laboratorios por ti y te muestra cuánto ingresa cada mes, sin hojas de cálculo.',
     heroCtaPrimary: 'Probar demo interactivo',
     heroCtaSecondary: 'Solicitar demo por correo',
     heroCardTitle: 'Agenda de hoy',
@@ -89,7 +96,7 @@ const CONTENT: Record<Lang, Content> = {
     heroCardApts: [
       { time: '09:00', name: 'Ana Paola Ibarra', type: 'Seguimiento', confirmed: true },
       { time: '10:30', name: 'Mitzy Gervacci Zazueta', type: 'Consulta inicial', confirmed: true },
-      { time: '11:30', name: 'Roberto Salinas', type: 'Revisión nutricional', confirmed: false },
+      { time: '11:30', name: 'Roberto Salinas', type: 'Revisión de estudios', confirmed: false },
       { time: '14:00', name: 'Miguel Torres', type: 'Control de tratamiento', confirmed: true },
     ],
     heroStatusConfirmed: 'Confirmada',
@@ -97,21 +104,44 @@ const CONTENT: Record<Lang, Content> = {
     heroBadgeTitle: 'Confirmadas por WhatsApp',
     heroBadgeSub: 'sin que tu equipo llame',
     heroCardNote: 'Ejemplo ilustrativo con datos ficticios.',
+    forEyebrow: 'Para cualquier especialidad',
+    forTitle: 'Si tu consultorio todavía depende del papel, Omega es para ti.',
+    forSub: 'Nació en una clínica de Monterrey que lo usa todos los días. Hoy lo configuramos para cualquier especialidad: tus formularios, tus servicios, tus precios y tus métricas.',
+    forSpecialties: ['Medicina general', 'Medicina interna', 'Endocrinología', 'Cardiología', 'Ginecología', 'Pediatría', 'Dermatología', 'Nutrición', 'Psicología', 'Fisioterapia', 'Bariatría y metabolismo', 'Y más'],
+    forPillars: [
+      {
+        title: 'Deja el papel',
+        desc: 'Todo el consultorio en un sistema, desde la computadora o el celular.',
+        items: ['Expediente digital, sin carpetas', 'Formulario de ingreso que el paciente llena desde su celular', 'Laboratorios en PDF leídos y guardados solos'],
+      },
+      {
+        title: 'Recupera tu tiempo',
+        desc: 'Lo repetitivo lo hace Omega; tu equipo atiende lo que sí necesita a una persona.',
+        items: ['Confirmaciones y recordatorios por WhatsApp', 'Notas de consulta por voz', 'Próxima cita ofrecida al paciente sin llamarle'],
+      },
+      {
+        title: 'Controla tus ingresos',
+        desc: 'Cada cita guarda su monto y su forma de pago, y los reportes se arman solos.',
+        items: ['Ingresos por mes y por forma de pago', 'Enlaces de pago con tarjeta por WhatsApp', 'Cancelaciones, retención y valor de cada paciente'],
+      },
+    ],
     videoEyebrow: 'Mira Omega en acción',
     videoTitle: 'Un recorrido completo, en menos de 7 minutos.',
-    videoSub: 'Te mostramos cómo se ve el expediente, la lectura automática de laboratorios e InBody, las calculadoras de riesgo y la automatización por WhatsApp, con el sistema funcionando.',
+    videoSub: 'Te mostramos el expediente, la lectura automática de laboratorios, la agenda y la automatización por WhatsApp, con el sistema funcionando en una clínica de ejemplo.',
     videoPlayLabel: 'Reproducir recorrido',
     videoDuration: '6:33 min',
     featuresEyebrow: 'Qué hace Omega',
     featuresTitle: 'Todo lo que hoy haces a mano, automatizado.',
-    featuresSub: 'Diseñado a partir del trabajo real con clínicas de bariatría y metabolismo en Monterrey.',
+    featuresSub: 'Nació trabajando con una clínica real en Monterrey que lo usa todos los días. Hoy lo adaptamos a cualquier especialidad.',
     features: [
-      { num: '01', title: 'Expediente completo del paciente', desc: 'Historial, antecedentes, signos vitales y seguimiento en un solo lugar, sin carpetas ni hojas sueltas.' },
-      { num: '02', title: 'Lectura automática de laboratorios e InBody', desc: 'Sube el PDF o el ticket de báscula y el expediente se actualiza solo, sin captura manual.' },
-      { num: '03', title: 'Resumen del paciente con IA', desc: 'Un resumen claro del progreso del paciente antes de cada consulta, generado automáticamente.' },
-      { num: '04', title: 'Calendario integrado', desc: 'Agenda tus citas y consúltalas desde el mismo sistema donde ves al paciente.' },
-      { num: '05', title: 'Automatización por WhatsApp', desc: 'Confirmaciones y recordatorios de cita enviados solos, sin que tu equipo tenga que llamar.' },
-      { num: '06', title: 'Reconocimiento de voz con IA', desc: 'Dicta tus notas de consulta y deja que el sistema las estructure en el expediente.' },
+      { num: '01', title: 'Expediente digital', desc: 'Historial, antecedentes, signos vitales, estudios y notas en un solo lugar, sin carpetas ni hojas sueltas.' },
+      { num: '02', title: 'Lectura automática de estudios', desc: 'Sube el PDF del laboratorio y los valores llegan solos al expediente, con lo que está fuera de rango marcado. También lee básculas InBody.' },
+      { num: '03', title: 'Notas de consulta por voz', desc: 'Graba la consulta y Omega la transcribe, distingue al doctor del paciente y arma la nota.' },
+      { num: '04', title: 'Resumen del paciente con IA', desc: 'Un resumen claro de la evolución del paciente antes de cada consulta, generado automáticamente.' },
+      { num: '05', title: 'Agenda de toda la clínica', desc: 'Varios doctores y especialistas, cada uno con su horario, sincronizados con Google Calendar y Apple Calendar.' },
+      { num: '06', title: 'WhatsApp automático', desc: 'Confirma, recuerda, reagenda y ofrece la próxima cita sin que tu equipo tenga que llamar.' },
+      { num: '07', title: 'Cobros e ingresos', desc: 'Registra el monto y la forma de pago de cada cita, y manda enlaces de pago con tarjeta por WhatsApp.' },
+      { num: '08', title: 'Reportes de tu clínica', desc: 'Ingresos, citas, cancelaciones y retención de pacientes, con un resumen semanal hecho con IA.' },
     ],
     tourEyebrow: 'Recorre Omega',
     tourTitle: 'Cada área de tu clínica, cubierta',
@@ -122,41 +152,21 @@ const CONTENT: Record<Lang, Content> = {
         title: 'Un expediente que de verdad se usa',
         desc: 'Todo el historial del paciente en un solo lugar, buscable, sin carpetas físicas ni hojas de cálculo dispersas.',
         items: [
-          'Expediente completo: antecedentes, signos vitales, estudios, seguimiento',
-          'Búsqueda instantánea de pacientes',
-          'Soporte multi-doctor con etiqueta por especialista',
-          'Formulario de captura personalizable por clínica',
+          'Expediente completo: antecedentes, medicamentos, signos vitales, estudios y notas',
+          'Formulario de ingreso que el paciente llena desde su celular y llega directo al expediente',
+          'Alertas a la vista: alergias, anticoagulantes, presión alta y estudios fuera de rango',
+          'Varios doctores, búsqueda instantánea y detección de pacientes duplicados',
         ],
       },
       {
-        id: 'riesgo', label: 'Riesgo Clínico',
-        title: 'Calculadoras clínicas validadas, automáticas',
-        desc: 'Omega calcula los índices de riesgo metabólico y cardiovascular más usados en consulta, a partir de los datos que ya capturaste.',
+        id: 'agenda', label: 'Agenda',
+        title: 'La agenda de la clínica, no solo la tuya',
+        desc: 'Cada doctor y especialista con su horario, sincronizado con las herramientas que tu equipo ya usa.',
         items: [
-          'Framingham, FINDRISC, HOMA-IR, TyG, VAI, FLI y NAFLD',
-          'Estadificación EOSS (Edmonton Obesity Staging System) sugerida automáticamente',
-          'Evaluación de sarcopenia a partir del InBody',
-          'El médico siempre confirma o ajusta antes de que quede en el expediente',
-        ],
-      },
-      {
-        id: 'plan', label: 'Plan de Tratamiento',
-        title: 'El plan y el progreso, conectados',
-        desc: 'Metas de peso, tipo de tratamiento y próxima cita en una sola vista, no en la cabeza del doctor.',
-        items: [
-          'Seguimiento de meta de peso vs. peso actual',
-          'Tratamiento farmacológico (dosis y fechas de GLP-1), quirúrgico o endoscópico',
-          'Próxima cita ligada automáticamente al plan activo',
-        ],
-      },
-      {
-        id: 'nutricion', label: 'Nutrición con IA',
-        title: 'Lee el recordatorio de 24 horas por ti',
-        desc: 'El paciente describe cómo come y Omega lo analiza automáticamente, como apoyo, nunca en lugar del nutriólogo.',
-        items: [
-          'Detección automática de comidas y horarios mencionados',
-          'Señales de alerta y opciones saludables identificadas por palabras clave',
-          'Cuestionario de perfil alimentario integrado al expediente',
+          'Sincronización con Google Calendar y suscripción para Apple Calendar',
+          'Horario por doctor, bloqueos, descansos y citas que requieren tu aprobación',
+          'Historial de cada cita: quién la agendó, movió, canceló o confirmó',
+          'Vista de escritorio y de celular',
         ],
       },
       {
@@ -164,20 +174,44 @@ const CONTENT: Record<Lang, Content> = {
         title: 'Confirmaciones y recordatorios que se envían solos',
         desc: 'Tu equipo deja de llamar uno por uno: Omega confirma, recuerda y avisa cuando algo necesita atención humana.',
         items: [
-          'Confirmación automática de citas por WhatsApp',
-          'Recordatorios previos a la consulta',
-          'Seguimiento de pagos por chat',
+          'Confirmación el día anterior: el paciente confirma, cancela o reagenda por chat',
+          'Recordatorios antes de la consulta y seguimiento a quien no asistió',
+          'Cuando toca la siguiente consulta, le ofrece al paciente horarios libres y la agenda',
           'Panel con aviso de "necesita atención" cuando la automatización no basta',
         ],
       },
       {
-        id: 'calendario', label: 'Calendario',
-        title: 'La agenda de la clínica, no solo la tuya',
-        desc: 'Sincronizado con las herramientas que tu equipo ya usa, con vista clara de quién atiende qué.',
+        id: 'cobros', label: 'Cobros e ingresos',
+        title: 'Sabe cuánto entra, sin hojas de cálculo',
+        desc: 'Cada cita guarda su monto y su forma de pago. Los reportes se arman solos y los puedes filtrar por doctor.',
         items: [
-          'Sincronización con Google Calendar',
-          'Roles por especialista: médico, nutrición, acondicionamiento',
-          'Vista de escritorio y móvil',
+          'Monto y forma de pago por cita, con las formas de pago que tú definas',
+          'Enlaces de pago con tarjeta enviados por WhatsApp, que se marcan como pagados solos',
+          'Ingresos por mes, por forma de pago y ticket promedio',
+          'Valor de vida: cuánto paga en citas un paciente en sus primeros meses',
+        ],
+      },
+      {
+        id: 'prospectos', label: 'Prospectos',
+        title: 'Atiende a tus anuncios aunque nadie esté en el teléfono',
+        desc: 'Un bot en tu WhatsApp de marketing contesta a quien escribe por tus anuncios de Meta o Google y agenda directo en tu calendario.',
+        items: [
+          'Da información y precios con lo que tu clínica define',
+          'Ofrece horarios reales y agenda la primera cita',
+          'Pasa al doctor las preguntas médicas y le pide aprobación cuando hace falta',
+          'Embudo por anuncio: cuántos escriben, agendan y asisten',
+        ],
+      },
+      {
+        id: 'especialidad', label: 'Por especialidad',
+        title: 'Herramientas para tu especialidad',
+        desc: 'Configuramos formularios, servicios y métricas a tu forma de trabajar. Y si tu especialidad necesita algo que no existe, lo construimos.',
+        items: [
+          'Metabolismo y obesidad: Framingham, FINDRISC, HOMA-IR, EOSS, PREVENT, CKM y sarcopenia con InBody',
+          'Planes de tratamiento farmacológico (GLP-1), quirúrgico o endoscópico, con metas de peso',
+          'Riesgo quirúrgico: ASA, Caprini, RCRI y ARISCAT',
+          'Nutrición y activación física: análisis del recordatorio de 24 horas y rutinas de ejercicio para el paciente',
+          'El médico siempre confirma o ajusta antes de que algo quede en el expediente',
         ],
       },
     ],
@@ -235,8 +269,8 @@ const CONTENT: Record<Lang, Content> = {
       },
     ],
     ctaEyebrow: '¿Listo para ver más?',
-    ctaTitle: 'Prueba el demo o platícanos de tu clínica.',
-    ctaBody: 'Sin compromiso. Te mostramos cómo se vería Omega funcionando con tu forma de trabajar.',
+    ctaTitle: 'Prueba el demo o platícanos de tu consultorio.',
+    ctaBody: 'Sin compromiso. Te mostramos cómo se vería Omega funcionando con tu especialidad y tu forma de trabajar.',
     ctaPrimary: 'Probar demo interactivo',
     ctaSecondary: 'Hablar con nosotros',
     footerCredit: 'Un producto construido por Schema',
@@ -249,7 +283,8 @@ const CONTENT: Record<Lang, Content> = {
       'Nos gustaría conocer sus funcionalidades, los planes disponibles y los pasos para comenzar. ¿Podrían contactarnos para coordinar una demo?',
       '',
       'Nombre: ',
-      'Clínica: ',
+      'Clínica o consultorio: ',
+      'Especialidad: ',
       'Teléfono (opcional): ',
       '',
       '¡Gracias! Quedamos atentos a su respuesta.',
@@ -260,11 +295,11 @@ const CONTENT: Record<Lang, Content> = {
     navWhy: 'Why Omega',
     navPricing: 'Pricing',
     navDemo: 'Try the demo',
-    heroBadge: 'Software for bariatric and metabolic clinics',
-    heroTitle1: 'Less manual data entry.',
+    heroBadge: 'Software for medical practices and clinics',
+    heroTitle1: 'Less paperwork.',
     heroTitle2: 'More time with your patients.',
     heroBody:
-      'Omega Intelligent Clinic Management automatically reads your lab work and InBody scales, builds the patient record for you, and confirms appointments over WhatsApp so nobody has to call.',
+      'Omega Intelligent Clinic Management brings your practice’s patient records, schedule, WhatsApp confirmations and payments into one place. It reads your lab results for you and shows what comes in each month, with no spreadsheets.',
     heroCtaPrimary: 'Try the interactive demo',
     heroCtaSecondary: 'Request a demo by email',
     heroCardTitle: "Today's schedule",
@@ -273,7 +308,7 @@ const CONTENT: Record<Lang, Content> = {
     heroCardApts: [
       { time: '09:00', name: 'Ana Paola Ibarra', type: 'Follow-up', confirmed: true },
       { time: '10:30', name: 'Mitzy Gervacci Zazueta', type: 'Initial consultation', confirmed: true },
-      { time: '11:30', name: 'Roberto Salinas', type: 'Nutrition review', confirmed: false },
+      { time: '11:30', name: 'Roberto Salinas', type: 'Lab results review', confirmed: false },
       { time: '14:00', name: 'Miguel Torres', type: 'Treatment check-in', confirmed: true },
     ],
     heroStatusConfirmed: 'Confirmed',
@@ -281,21 +316,44 @@ const CONTENT: Record<Lang, Content> = {
     heroBadgeTitle: 'Confirmed over WhatsApp',
     heroBadgeSub: 'without your team calling',
     heroCardNote: 'Illustrative example with fictional data.',
+    forEyebrow: 'For any specialty',
+    forTitle: 'If your practice still runs on paper, Omega is for you.',
+    forSub: 'It was born in a Monterrey clinic that uses it every day. Today we set it up for any specialty: your forms, your services, your prices and your metrics.',
+    forSpecialties: ['General practice', 'Internal medicine', 'Endocrinology', 'Cardiology', 'Gynecology', 'Pediatrics', 'Dermatology', 'Nutrition', 'Psychology', 'Physical therapy', 'Bariatrics and metabolism', 'And more'],
+    forPillars: [
+      {
+        title: 'Go paperless',
+        desc: 'Your whole practice in one system, from a computer or a phone.',
+        items: ['Digital patient records, no folders', 'Intake form patients fill in from their phone', 'Lab PDFs read and filed on their own'],
+      },
+      {
+        title: 'Get your time back',
+        desc: 'Omega handles the repetitive work; your team handles what really needs a person.',
+        items: ['WhatsApp confirmations and reminders', 'Visit notes by voice', 'Next visit offered to the patient, no phone call needed'],
+      },
+      {
+        title: 'Keep track of revenue',
+        desc: 'Every visit stores its amount and payment method, and the reports build themselves.',
+        items: ['Revenue by month and by payment method', 'Card payment links sent over WhatsApp', 'Cancellations, retention and the value of each patient'],
+      },
+    ],
     videoEyebrow: 'See Omega in action',
     videoTitle: 'A full walkthrough, in under 7 minutes.',
-    videoSub: 'We show you the patient record, automatic lab and InBody reading, the clinical risk calculators and WhatsApp automation, with the system actually running.',
+    videoSub: 'We show you the patient record, automatic lab reading, the schedule and WhatsApp automation, with the system running in a sample clinic.',
     videoPlayLabel: 'Play the walkthrough',
     videoDuration: '6:33 min',
     featuresEyebrow: 'What Omega does',
     featuresTitle: 'Everything you do by hand today, automated.',
-    featuresSub: 'Designed from real work with bariatric and metabolic clinics in Monterrey.',
+    featuresSub: 'It was built alongside a real Monterrey clinic that uses it every day. Today we adapt it to any specialty.',
     features: [
-      { num: '01', title: 'Complete patient record', desc: 'History, background, vitals, and follow-up in one place, no folders or loose spreadsheets.' },
-      { num: '02', title: 'Automatic lab and InBody reading', desc: 'Upload the PDF or the scale ticket and the record updates itself, no manual entry.' },
-      { num: '03', title: 'AI patient summary', desc: 'A clear summary of the patient’s progress before every visit, generated automatically.' },
-      { num: '04', title: 'Built-in calendar', desc: 'Schedule and check appointments from the same system where you see the patient.' },
-      { num: '05', title: 'WhatsApp automation', desc: 'Appointment confirmations and reminders sent on their own, no calls from your team.' },
-      { num: '06', title: 'AI voice recognition', desc: 'Dictate your visit notes and let the system structure them into the record.' },
+      { num: '01', title: 'Digital patient records', desc: 'History, background, vitals, studies and notes in one place, no folders or loose spreadsheets.' },
+      { num: '02', title: 'Automatic lab reading', desc: 'Upload the lab PDF and the values land in the record on their own, with out-of-range results flagged. It reads InBody scales too.' },
+      { num: '03', title: 'Visit notes by voice', desc: 'Record the visit and Omega transcribes it, tells doctor and patient apart, and drafts the note.' },
+      { num: '04', title: 'AI patient summary', desc: 'A clear summary of the patient’s progress before every visit, generated automatically.' },
+      { num: '05', title: 'The whole clinic’s schedule', desc: 'Several doctors and specialists, each with their own hours, synced with Google Calendar and Apple Calendar.' },
+      { num: '06', title: 'Automatic WhatsApp', desc: 'Confirms, reminds, reschedules and offers the next visit, with no calls from your team.' },
+      { num: '07', title: 'Payments and revenue', desc: 'Record each visit’s amount and payment method, and send card payment links over WhatsApp.' },
+      { num: '08', title: 'Clinic reports', desc: 'Revenue, visits, cancellations and patient retention, with a weekly AI summary.' },
     ],
     tourEyebrow: 'Explore Omega',
     tourTitle: 'Every area of your clinic, covered',
@@ -306,41 +364,21 @@ const CONTENT: Record<Lang, Content> = {
         title: 'A record your team actually uses',
         desc: 'The patient’s full history in one searchable place, no physical folders or scattered spreadsheets.',
         items: [
-          'Complete record: background, vitals, studies, follow-up',
-          'Instant patient search',
-          'Multi-doctor support with per-specialist tagging',
-          'Intake form customizable per clinic',
+          'Complete record: background, medications, vitals, studies and notes',
+          'Intake form patients fill in from their phone, straight into the record',
+          'Alerts in plain sight: allergies, anticoagulants, high blood pressure and out-of-range labs',
+          'Several doctors, instant search and duplicate-patient detection',
         ],
       },
       {
-        id: 'riesgo', label: 'Clinical Risk',
-        title: 'Validated clinical calculators, automatic',
-        desc: 'Omega calculates the metabolic and cardiovascular risk indices most used in consultation, from data you already captured.',
+        id: 'agenda', label: 'Schedule',
+        title: 'The clinic’s calendar, not just yours',
+        desc: 'Every doctor and specialist with their own hours, synced with the tools your team already uses.',
         items: [
-          'Framingham, FINDRISC, HOMA-IR, TyG, VAI, FLI, and NAFLD',
-          'EOSS (Edmonton Obesity Staging System) staging, auto-suggested',
-          'Sarcopenia assessment from InBody',
-          'The doctor always confirms or adjusts before it lands in the record',
-        ],
-      },
-      {
-        id: 'plan', label: 'Treatment Plan',
-        title: 'The plan and the progress, connected',
-        desc: 'Weight goals, treatment type, and next appointment in one view, not in the doctor’s head.',
-        items: [
-          'Weight-goal tracking vs. current weight',
-          'Pharmacological (GLP-1 dose and dates), surgical, or endoscopic treatment',
-          'Next appointment automatically linked to the active plan',
-        ],
-      },
-      {
-        id: 'nutricion', label: 'AI Nutrition',
-        title: 'Reads the 24-hour recall for you',
-        desc: 'The patient describes how they eat and Omega analyzes it automatically, as support, never in place of the dietitian.',
-        items: [
-          'Automatic detection of meals and mentioned schedules',
-          'Warning signs and healthy choices flagged by keyword',
-          'Dietary profile questionnaire built into the record',
+          'Google Calendar sync and an Apple Calendar subscription',
+          'Hours per doctor, blocked time, breaks and visits that need your approval',
+          'Each visit’s history: who booked, moved, cancelled or confirmed it',
+          'Desktop and mobile view',
         ],
       },
       {
@@ -348,20 +386,44 @@ const CONTENT: Record<Lang, Content> = {
         title: 'Confirmations and reminders that send themselves',
         desc: 'Your team stops calling one by one: Omega confirms, reminds, and flags when something needs a human.',
         items: [
-          'Automatic appointment confirmation over WhatsApp',
-          'Reminders ahead of the visit',
-          'Payment follow-up over chat',
+          'Confirmation the day before: the patient confirms, cancels or reschedules by chat',
+          'Reminders before the visit and follow-up with no-shows',
+          'When the next visit is due, it offers the patient open times and books it',
           '"Needs attention" panel when automation isn’t enough',
         ],
       },
       {
-        id: 'calendario', label: 'Calendar',
-        title: 'The clinic’s calendar, not just yours',
-        desc: 'Synced with the tools your team already uses, with a clear view of who’s seeing whom.',
+        id: 'cobros', label: 'Payments and revenue',
+        title: 'Know what comes in, without spreadsheets',
+        desc: 'Every visit stores its amount and payment method. The reports build themselves and can be filtered by doctor.',
         items: [
-          'Google Calendar sync',
-          'Roles per specialist: doctor, nutrition, conditioning',
-          'Desktop and mobile view',
+          'Amount and payment method per visit, with the payment methods you define',
+          'Card payment links sent over WhatsApp, marked as paid automatically',
+          'Revenue by month, by payment method, and average ticket',
+          'Lifetime value: what a patient pays in visits over their first months',
+        ],
+      },
+      {
+        id: 'prospectos', label: 'Leads',
+        title: 'Answer your ads even when nobody is on the phone',
+        desc: 'A bot on your marketing WhatsApp answers people who write in from your Meta or Google ads and books them straight into your calendar.',
+        items: [
+          'Gives information and prices based on what your clinic defines',
+          'Offers real open times and books the first visit',
+          'Passes medical questions to the doctor and asks for approval when needed',
+          'Funnel per ad: how many write, book and show up',
+        ],
+      },
+      {
+        id: 'especialidad', label: 'By specialty',
+        title: 'Tools for your specialty',
+        desc: 'We set up forms, services and metrics to how you work. And if your specialty needs something that doesn’t exist yet, we build it.',
+        items: [
+          'Metabolism and obesity: Framingham, FINDRISC, HOMA-IR, EOSS, PREVENT, CKM and InBody-based sarcopenia',
+          'Pharmacological (GLP-1), surgical or endoscopic treatment plans, with weight goals',
+          'Surgical risk: ASA, Caprini, RCRI and ARISCAT',
+          'Nutrition and physical activity: 24-hour recall analysis and exercise routines for the patient',
+          'The doctor always confirms or adjusts before anything lands in the record',
         ],
       },
     ],
@@ -419,8 +481,8 @@ const CONTENT: Record<Lang, Content> = {
       },
     ],
     ctaEyebrow: 'Ready to see more?',
-    ctaTitle: 'Try the demo or tell us about your clinic.',
-    ctaBody: 'No commitment. We’ll show you what Omega would look like running the way your clinic works.',
+    ctaTitle: 'Try the demo or tell us about your practice.',
+    ctaBody: 'No commitment. We’ll show you what Omega would look like running with your specialty and the way you work.',
     ctaPrimary: 'Try the interactive demo',
     ctaSecondary: 'Talk to us',
     footerCredit: 'A product built by Schema',
@@ -433,7 +495,8 @@ const CONTENT: Record<Lang, Content> = {
       'We would like to learn about its features, available plans, and how to get started. Could you contact us to arrange a demo?',
       '',
       'Name: ',
-      'Clinic: ',
+      'Clinic or practice: ',
+      'Specialty: ',
       'Phone (optional): ',
       '',
       'Thank you! We look forward to hearing from you.',
@@ -444,11 +507,11 @@ const CONTENT: Record<Lang, Content> = {
     navWhy: 'Por que Omega',
     navPricing: 'Preços',
     navDemo: 'Testar demo',
-    heroBadge: 'Software para clínicas de bariátrica e metabolismo',
-    heroTitle1: 'Menos digitação manual.',
+    heroBadge: 'Software para consultórios e clínicas médicas',
+    heroTitle1: 'Menos papel.',
     heroTitle2: 'Mais tempo com seus pacientes.',
     heroBody:
-      'O Omega Gestor de Clínica Inteligente lê seus exames laboratoriais e balanças InBody automaticamente, monta o prontuário do paciente para você e confirma consultas pelo WhatsApp sem que ninguém precise ligar.',
+      'O Omega Gestor de Clínica Inteligente reúne o prontuário, a agenda, as confirmações pelo WhatsApp e as cobranças do seu consultório em um só lugar. Lê seus exames por você e mostra quanto entra a cada mês, sem planilhas.',
     heroCtaPrimary: 'Testar demo interativo',
     heroCtaSecondary: 'Solicitar demo por e-mail',
     heroCardTitle: 'Agenda de hoje',
@@ -457,7 +520,7 @@ const CONTENT: Record<Lang, Content> = {
     heroCardApts: [
       { time: '09:00', name: 'Ana Paula Ribeiro', type: 'Acompanhamento', confirmed: true },
       { time: '10:30', name: 'Mariana Gonçalves', type: 'Primeira consulta', confirmed: true },
-      { time: '11:30', name: 'Roberto Salgado', type: 'Revisão nutricional', confirmed: false },
+      { time: '11:30', name: 'Roberto Salgado', type: 'Revisão de exames', confirmed: false },
       { time: '14:00', name: 'Miguel Tavares', type: 'Controle de tratamento', confirmed: true },
     ],
     heroStatusConfirmed: 'Confirmada',
@@ -465,21 +528,44 @@ const CONTENT: Record<Lang, Content> = {
     heroBadgeTitle: 'Confirmadas pelo WhatsApp',
     heroBadgeSub: 'sem que sua equipe ligue',
     heroCardNote: 'Exemplo ilustrativo com dados fictícios.',
+    forEyebrow: 'Para qualquer especialidade',
+    forTitle: 'Se o seu consultório ainda depende do papel, o Omega é para você.',
+    forSub: 'Nasceu em uma clínica de Monterrey que o usa todos os dias. Hoje o configuramos para qualquer especialidade: seus formulários, seus serviços, seus preços e suas métricas.',
+    forSpecialties: ['Clínica geral', 'Medicina interna', 'Endocrinologia', 'Cardiologia', 'Ginecologia', 'Pediatria', 'Dermatologia', 'Nutrição', 'Psicologia', 'Fisioterapia', 'Bariátrica e metabolismo', 'E mais'],
+    forPillars: [
+      {
+        title: 'Deixe o papel',
+        desc: 'Todo o consultório em um só sistema, no computador ou no celular.',
+        items: ['Prontuário digital, sem pastas', 'Formulário de cadastro que o paciente preenche no celular', 'Exames em PDF lidos e arquivados sozinhos'],
+      },
+      {
+        title: 'Recupere seu tempo',
+        desc: 'O Omega faz o repetitivo; sua equipe cuida do que realmente precisa de uma pessoa.',
+        items: ['Confirmações e lembretes pelo WhatsApp', 'Notas de consulta por voz', 'Próxima consulta oferecida ao paciente sem ligar'],
+      },
+      {
+        title: 'Controle sua receita',
+        desc: 'Cada consulta guarda o valor e a forma de pagamento, e os relatórios se montam sozinhos.',
+        items: ['Receita por mês e por forma de pagamento', 'Links de pagamento com cartão pelo WhatsApp', 'Cancelamentos, retenção e o valor de cada paciente'],
+      },
+    ],
     videoEyebrow: 'Veja o Omega em ação',
     videoTitle: 'Um tour completo, em menos de 7 minutos.',
-    videoSub: 'Mostramos como funciona o prontuário, a leitura automática de exames e InBody, as calculadoras de risco clínico e a automação por WhatsApp, com o sistema rodando de verdade.',
+    videoSub: 'Mostramos o prontuário, a leitura automática de exames, a agenda e a automação por WhatsApp, com o sistema rodando em uma clínica de exemplo.',
     videoPlayLabel: 'Assistir ao tour',
     videoDuration: '6:33 min',
     featuresEyebrow: 'O que o Omega faz',
     featuresTitle: 'Tudo o que você faz à mão hoje, automatizado.',
-    featuresSub: 'Desenvolvido a partir do trabalho real com clínicas de bariátrica e metabolismo em Monterrey.',
+    featuresSub: 'Nasceu trabalhando com uma clínica real em Monterrey que o usa todos os dias. Hoje o adaptamos a qualquer especialidade.',
     features: [
-      { num: '01', title: 'Prontuário completo do paciente', desc: 'Histórico, antecedentes, sinais vitais e acompanhamento em um só lugar, sem pastas nem planilhas soltas.' },
-      { num: '02', title: 'Leitura automática de exames e InBody', desc: 'Envie o PDF ou o ticket da balança e o prontuário se atualiza sozinho, sem digitação manual.' },
-      { num: '03', title: 'Resumo do paciente com IA', desc: 'Um resumo claro da evolução do paciente antes de cada consulta, gerado automaticamente.' },
-      { num: '04', title: 'Agenda integrada', desc: 'Marque suas consultas e consulte-as no mesmo sistema onde você atende o paciente.' },
-      { num: '05', title: 'Automação por WhatsApp', desc: 'Confirmações e lembretes de consulta enviados sozinhos, sem que sua equipe precise ligar.' },
-      { num: '06', title: 'Reconhecimento de voz com IA', desc: 'Dite suas notas de consulta e deixe o sistema estruturá-las no prontuário.' },
+      { num: '01', title: 'Prontuário digital', desc: 'Histórico, antecedentes, sinais vitais, exames e notas em um só lugar, sem pastas nem planilhas soltas.' },
+      { num: '02', title: 'Leitura automática de exames', desc: 'Envie o PDF do laboratório e os valores chegam sozinhos ao prontuário, com o que está fora da faixa marcado. Também lê balanças InBody.' },
+      { num: '03', title: 'Notas de consulta por voz', desc: 'Grave a consulta e o Omega a transcreve, distingue médico e paciente e monta a nota.' },
+      { num: '04', title: 'Resumo do paciente com IA', desc: 'Um resumo claro da evolução do paciente antes de cada consulta, gerado automaticamente.' },
+      { num: '05', title: 'Agenda de toda a clínica', desc: 'Vários médicos e especialistas, cada um com seu horário, sincronizados com o Google Agenda e o Apple Calendar.' },
+      { num: '06', title: 'WhatsApp automático', desc: 'Confirma, lembra, remarca e oferece a próxima consulta sem que sua equipe precise ligar.' },
+      { num: '07', title: 'Cobranças e receita', desc: 'Registre o valor e a forma de pagamento de cada consulta e envie links de pagamento com cartão pelo WhatsApp.' },
+      { num: '08', title: 'Relatórios da sua clínica', desc: 'Receita, consultas, cancelamentos e retenção de pacientes, com um resumo semanal feito com IA.' },
     ],
     tourEyebrow: 'Conheça o Omega',
     tourTitle: 'Cada área da sua clínica, coberta',
@@ -490,41 +576,21 @@ const CONTENT: Record<Lang, Content> = {
         title: 'Um prontuário que realmente se usa',
         desc: 'Todo o histórico do paciente em um só lugar, pesquisável, sem pastas físicas nem planilhas espalhadas.',
         items: [
-          'Prontuário completo: antecedentes, sinais vitais, exames, acompanhamento',
-          'Busca instantânea de pacientes',
-          'Suporte multi-médico com identificação por especialista',
-          'Formulário de cadastro personalizável por clínica',
+          'Prontuário completo: antecedentes, medicamentos, sinais vitais, exames e notas',
+          'Formulário de cadastro que o paciente preenche no celular e chega direto ao prontuário',
+          'Alertas à vista: alergias, anticoagulantes, pressão alta e exames fora da faixa',
+          'Vários médicos, busca instantânea e detecção de pacientes duplicados',
         ],
       },
       {
-        id: 'riesgo', label: 'Risco Clínico',
-        title: 'Calculadoras clínicas validadas, automáticas',
-        desc: 'O Omega calcula os índices de risco metabólico e cardiovascular mais usados em consulta, a partir dos dados que você já registrou.',
+        id: 'agenda', label: 'Agenda',
+        title: 'A agenda da clínica, não só a sua',
+        desc: 'Cada médico e especialista com seu horário, sincronizado com as ferramentas que sua equipe já usa.',
         items: [
-          'Framingham, FINDRISC, HOMA-IR, TyG, VAI, FLI e NAFLD',
-          'Estadiamento EOSS (Edmonton Obesity Staging System) sugerido automaticamente',
-          'Avaliação de sarcopenia a partir do InBody',
-          'O médico sempre confirma ou ajusta antes de registrar no prontuário',
-        ],
-      },
-      {
-        id: 'plan', label: 'Plano de Tratamento',
-        title: 'O plano e a evolução, conectados',
-        desc: 'Metas de peso, tipo de tratamento e próxima consulta em uma só tela, não na cabeça do médico.',
-        items: [
-          'Acompanhamento da meta de peso vs. peso atual',
-          'Tratamento farmacológico (doses e datas de GLP-1), cirúrgico ou endoscópico',
-          'Próxima consulta vinculada automaticamente ao plano ativo',
-        ],
-      },
-      {
-        id: 'nutricion', label: 'Nutrição com IA',
-        title: 'Lê o recordatório de 24 horas por você',
-        desc: 'O paciente descreve como se alimenta e o Omega analisa automaticamente, como apoio, nunca no lugar do nutricionista.',
-        items: [
-          'Detecção automática de refeições e horários mencionados',
-          'Sinais de alerta e escolhas saudáveis identificados por palavras-chave',
-          'Questionário de perfil alimentar integrado ao prontuário',
+          'Sincronização com o Google Agenda e assinatura para o Apple Calendar',
+          'Horário por médico, bloqueios, pausas e consultas que precisam da sua aprovação',
+          'Histórico de cada consulta: quem marcou, mudou, cancelou ou confirmou',
+          'Visualização em desktop e celular',
         ],
       },
       {
@@ -532,20 +598,44 @@ const CONTENT: Record<Lang, Content> = {
         title: 'Confirmações e lembretes que se enviam sozinhos',
         desc: 'Sua equipe para de ligar um por um: o Omega confirma, lembra e avisa quando algo precisa de atenção humana.',
         items: [
-          'Confirmação automática de consultas pelo WhatsApp',
-          'Lembretes antes da consulta',
-          'Acompanhamento de pagamentos por chat',
+          'Confirmação na véspera: o paciente confirma, cancela ou remarca pelo chat',
+          'Lembretes antes da consulta e acompanhamento de quem faltou',
+          'Quando chega a hora da próxima consulta, oferece horários livres ao paciente e a marca',
           'Painel com aviso de "precisa de atenção" quando a automação não basta',
         ],
       },
       {
-        id: 'calendario', label: 'Agenda',
-        title: 'A agenda da clínica, não só a sua',
-        desc: 'Sincronizada com as ferramentas que sua equipe já usa, com uma visão clara de quem atende o quê.',
+        id: 'cobros', label: 'Cobranças e receita',
+        title: 'Saiba quanto entra, sem planilhas',
+        desc: 'Cada consulta guarda o valor e a forma de pagamento. Os relatórios se montam sozinhos e podem ser filtrados por médico.',
         items: [
-          'Sincronização com o Google Agenda',
-          'Funções por especialista: médico, nutrição, condicionamento',
-          'Visualização em desktop e celular',
+          'Valor e forma de pagamento por consulta, com as formas de pagamento que você definir',
+          'Links de pagamento com cartão enviados pelo WhatsApp, marcados como pagos automaticamente',
+          'Receita por mês, por forma de pagamento e ticket médio',
+          'Valor do paciente: quanto ele paga em consultas nos primeiros meses',
+        ],
+      },
+      {
+        id: 'prospectos', label: 'Leads',
+        title: 'Atenda seus anúncios mesmo sem ninguém no telefone',
+        desc: 'Um bot no seu WhatsApp de marketing responde a quem escreve pelos seus anúncios da Meta ou do Google e marca direto na sua agenda.',
+        items: [
+          'Dá informações e preços com o que sua clínica define',
+          'Oferece horários reais e marca a primeira consulta',
+          'Encaminha as perguntas médicas ao médico e pede aprovação quando necessário',
+          'Funil por anúncio: quantos escrevem, marcam e comparecem',
+        ],
+      },
+      {
+        id: 'especialidad', label: 'Por especialidade',
+        title: 'Ferramentas para a sua especialidade',
+        desc: 'Configuramos formulários, serviços e métricas do seu jeito de trabalhar. E se a sua especialidade precisar de algo que ainda não existe, nós construímos.',
+        items: [
+          'Metabolismo e obesidade: Framingham, FINDRISC, HOMA-IR, EOSS, PREVENT, CKM e sarcopenia com InBody',
+          'Planos de tratamento farmacológico (GLP-1), cirúrgico ou endoscópico, com metas de peso',
+          'Risco cirúrgico: ASA, Caprini, RCRI e ARISCAT',
+          'Nutrição e atividade física: análise do recordatório de 24 horas e rotinas de exercício para o paciente',
+          'O médico sempre confirma ou ajusta antes que algo fique no prontuário',
         ],
       },
     ],
@@ -603,8 +693,8 @@ const CONTENT: Record<Lang, Content> = {
       },
     ],
     ctaEyebrow: 'Pronto para ver mais?',
-    ctaTitle: 'Teste o demo ou nos conte sobre sua clínica.',
-    ctaBody: 'Sem compromisso. Mostramos como o Omega ficaria funcionando do jeito que sua clínica trabalha.',
+    ctaTitle: 'Teste o demo ou nos conte sobre seu consultório.',
+    ctaBody: 'Sem compromisso. Mostramos como o Omega ficaria funcionando com a sua especialidade e o seu jeito de trabalhar.',
     ctaPrimary: 'Testar demo interativo',
     ctaSecondary: 'Falar conosco',
     footerCredit: 'Um produto desenvolvido pela Schema',
@@ -617,7 +707,8 @@ const CONTENT: Record<Lang, Content> = {
       'Gostaríamos de conhecer os recursos, os planos disponíveis e como começar. Vocês poderiam entrar em contato para agendar uma demonstração?',
       '',
       'Nome: ',
-      'Clínica: ',
+      'Clínica ou consultório: ',
+      'Especialidade: ',
       'Telefone (opcional): ',
       '',
       'Obrigado! Ficamos no aguardo.',
@@ -696,7 +787,7 @@ function VideoPlayer({ playLabel, duration, title }: { playLabel: string; durati
   )
 }
 
-function OmegaLogo({ className = '' }: { className?: string }) {
+export function OmegaLogo({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
       <div className="w-7 h-7 rounded-lg bg-[#1ab89a] flex items-center justify-center shrink-0">
@@ -748,7 +839,7 @@ export function OmegaLanding() {
               ))}
             </div>
             <Link
-              to={`/omega/demo?lang=${lang}`}
+              to={demoPath(lang)}
               className="bg-[#0e1c1a] text-white text-[13px] sm:text-sm px-3.5 sm:px-5 py-2.5 rounded-full hover:bg-[#1ab89a] transition-colors font-medium whitespace-nowrap"
             >
               {/* Narrow phones can't fit the full label alongside the logo, language toggle and menu. */}
@@ -807,7 +898,7 @@ export function OmegaLanding() {
             <p className="text-[#5a7a76] text-lg leading-relaxed mb-10 max-w-md font-light">{t.heroBody}</p>
             <div className="flex flex-wrap gap-3">
               <Link
-                to={`/omega/demo?lang=${lang}`}
+                to={demoPath(lang)}
                 className="bg-[#1ab89a] text-white px-7 py-3.5 rounded-full font-semibold text-sm hover:bg-[#13a389] transition-colors"
               >
                 {t.heroCtaPrimary}
@@ -875,6 +966,57 @@ export function OmegaLanding() {
 
             </div>
             <p className="text-[11px] text-[#c8ddd9] mt-3 lg:mt-10 lg:text-center">{t.heroCardNote}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* WHO IT'S FOR: any specialty, and the three outcomes it buys them */}
+      <section className="border-t border-[#e8f0ef] bg-[#f8fefe]" id="para-quien">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+          <div className="text-center mb-8">
+            <p className="text-xs font-semibold text-[#1ab89a] tracking-widest uppercase mb-3">{t.forEyebrow}</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0e1c1a] mb-3 max-w-2xl mx-auto leading-tight text-balance">{t.forTitle}</h2>
+            <p className="text-[#5a7a76] text-sm leading-relaxed font-light max-w-xl mx-auto">{t.forSub}</p>
+          </div>
+
+          <ul className="flex flex-wrap justify-center gap-2 mb-12 max-w-3xl mx-auto">
+            {t.forSpecialties.map((s) => (
+              <li key={s} className="text-[12.5px] text-[#5a7a76] bg-white border border-[#e8f0ef] rounded-full px-3.5 py-1.5">
+                {s}
+              </li>
+            ))}
+          </ul>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {t.forPillars.map((p, i) => (
+              <div key={p.title} className="bg-white border border-[#e8f0ef] rounded-2xl p-6 sm:p-7 flex flex-col">
+                <span className="w-10 h-10 rounded-xl bg-[#f0faf7] text-[#1ab89a] flex items-center justify-center mb-5">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    {i === 0 && (
+                      <path d="M6 2.5h6l3.5 3.5v11.5h-9.5zM12 2.5V6h3.5M8.5 10h5M8.5 13h3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                    {i === 1 && (
+                      <path d="M10 17.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM10 6v4.2l2.8 1.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                    {i === 2 && (
+                      <path d="M3 16.5h14M5.5 13.5V10M9 13.5V7M12.5 13.5V9M16 13.5V4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    )}
+                  </svg>
+                </span>
+                <h3 className="text-lg font-bold text-[#0e1c1a] mb-2">{p.title}</h3>
+                <p className="text-sm text-[#8aada9] leading-relaxed font-light mb-5">{p.desc}</p>
+                <ul className="flex flex-col gap-2.5">
+                  {p.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <svg className="shrink-0 mt-0.5 text-[#1ab89a]" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <path d="M2.5 7l3 3 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <span className="text-[13px] text-[#0e1c1a] leading-snug">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -1097,7 +1239,7 @@ export function OmegaLanding() {
             <p className="text-[#5a8a82] text-base mb-8 max-w-sm mx-auto font-light">{t.ctaBody}</p>
             <div className="flex flex-wrap gap-3 justify-center">
               <Link
-                to={`/omega/demo?lang=${lang}`}
+                to={demoPath(lang)}
                 className="bg-[#1ab89a] text-white px-8 py-3.5 rounded-full font-semibold text-sm hover:bg-[#13a389] transition-colors"
               >
                 {t.ctaPrimary}
